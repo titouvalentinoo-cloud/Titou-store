@@ -1,0 +1,6 @@
+{
+  "appId": "com.noirstudio.admin",
+  "appName": "NOIR STUDIO Admin",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
