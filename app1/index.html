@@ -35,12 +35,41 @@
   </script>
   <style>
     * { box-sizing: border-box; }
-    body {
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      width: 100%;
+      max-width: 100%;
       background-color: #FFFFFF;
       color: #111111;
       font-family: 'Inter', 'Cairo', sans-serif;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
+    }
+    header, section, main, footer {
+      max-width: 100vw;
+      box-sizing: border-box;
+    }
+    @media (max-width: 600px) {
+      #main-header-row {
+        padding: 8px 12px !important;
+        gap: 6px !important;
+      }
+      #header-brand-wordmark {
+        font-size: 14px !important;
+        letter-spacing: 0.14em !important;
+        white-space: nowrap !important;
+      }
+      #header-controls-group {
+        gap: 6px !important;
+      }
+      #header-lang-btn,
+      #header-download-app-btn {
+        padding: 4px 7px !important;
+        font-size: 11px !important;
+        white-space: nowrap !important;
+      }
     }
     html[dir="rtl"] body {
       font-family: 'Cairo', 'Inter', sans-serif;
@@ -103,10 +132,10 @@
   <div id="welcome-gateway" class="fixed inset-0 z-[60] hidden bg-[#111111] text-white overflow-y-auto">
     <!-- Animated Ken Burns Moving Editorial Background -->
     <div class="fixed inset-0 overflow-hidden pointer-events-none">
-      <img src="../images/hero-lookbook.jpg" alt="" class="kb-slide" />
       <img src="../images/trench-coat.jpg" alt="" class="kb-slide" />
       <img src="../images/harrington-jacket.jpg" alt="" class="kb-slide" />
       <img src="../images/boxy-hoodie.jpg" alt="" class="kb-slide" />
+      <img src="../images/wool-overshirt.jpg" alt="" class="kb-slide" />
       <div class="absolute inset-0" style="background: linear-gradient(180deg, rgba(17,17,17,0.72) 0%, rgba(17,17,17,0.58) 48%, rgba(17,17,17,0.90) 100%);"></div>
       <div class="gateway-shimmer absolute -inset-x-1/4 top-0 h-64 bg-gradient-to-r from-transparent via-white/10 to-transparent blur-3xl"></div>
     </div>
@@ -123,57 +152,55 @@
   </div>
 
   <!-- STICKY MINIMALIST EDITORIAL HEADER -->
-  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E5E5E5]">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <!-- Left: 3-Line Hamburger Icon -->
-      <div class="flex items-center gap-3">
-        <button type="button" data-action="open-nav" aria-label="Categories Menu" class="p-2 -ms-2 hover:opacity-60 transition">
+  <header class="sticky top-0 z-40 w-full max-w-[100vw] bg-white/95 backdrop-blur-md border-b border-[#E5E5E5]">
+    <div id="main-header-row" class="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+      <!-- Left: 3-Line Hamburger Icon + Wordmark -->
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <button type="button" data-action="open-nav" aria-label="Categories Menu" class="p-1.5 -ms-1.5 hover:opacity-60 transition shrink-0">
           <svg class="w-5 h-5 stroke-[#111111]" fill="none" stroke-width="1.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" d="M3 6h18M3 12h18M3 18h18" />
           </svg>
         </button>
+        <button type="button" id="header-brand-wordmark" data-action="go-store" class="text-[14px] sm:text-xl font-bold tracking-[0.14em] sm:tracking-[0.28em] uppercase text-[#111111] hover:opacity-80 transition whitespace-nowrap">
+          NOIR STUDIO
+        </button>
       </div>
 
-      <!-- Center: Uppercase Brand Wordmark -->
-      <button type="button" data-action="go-store" class="text-lg sm:text-xl font-bold tracking-[0.28em] uppercase text-[#111111] hover:opacity-80 transition">
-        NOIR STUDIO
-      </button>
-
-      <!-- Right: Download App, FR/AR Switcher Pill, My Orders Link, Shopping Bag Icon -->
-      <div class="flex items-center gap-2 sm:gap-3">
+      <!-- Right: Download App, FR/AR Switcher Pill, Profile, My Orders, Shopping Bag -->
+      <div id="header-controls-group" class="flex items-center gap-1.5 sm:gap-3 shrink-0">
         <a
           id="header-download-app-btn"
           href="../downloads/noir-studio.apk"
           download="NOIR-STUDIO.apk"
           data-action="download-app"
-          class="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase px-2 sm:px-2.5 py-1 border border-[#111111] text-[#111111] hover:bg-[#111111] hover:text-white transition whitespace-nowrap"
+          class="inline-flex items-center gap-1 text-[11px] font-semibold tracking-wider uppercase px-2 sm:px-2.5 py-1 border border-[#111111] text-[#111111] hover:bg-[#111111] hover:text-white transition whitespace-nowrap"
         >
           <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
             <rect x="6" y="2" width="12" height="20" rx="2" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v7m0 0l-3-3m3 3l3-3M10 18h4" />
           </svg>
           <span class="hidden sm:inline" data-i18n="downloadAppBtn">Télécharger l'App</span>
-          <span class="sm:hidden" data-i18n="downloadAppShort">App</span>
+          <span class="sm:hidden" data-i18n="downloadAppShort">APP</span>
         </a>
 
-        <button type="button" data-action="toggle-lang" class="text-xs font-semibold tracking-wider uppercase px-2.5 py-1 border border-[#E5E5E5] hover:border-[#111111] transition">
+        <button type="button" id="header-lang-btn" data-action="toggle-lang" class="text-[11px] font-semibold tracking-wider uppercase px-2 sm:px-2.5 py-1 border border-[#E5E5E5] hover:border-[#111111] transition whitespace-nowrap">
           <span id="lang-label">FR / AR</span>
         </button>
 
-        <button type="button" data-action="open-profile" id="header-profile-btn" class="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase px-2 py-1 border border-[#E5E5E5] hover:border-[#111111] transition max-w-[110px] truncate">
-          <span class="w-1.5 h-1.5 rounded-full bg-[#111111] shrink-0"></span>
-          <span id="header-profile-label" class="truncate">Guest</span>
-        </button>
-
-        <button type="button" data-action="go-orders" class="flex items-center gap-1.5 text-xs font-medium tracking-wider uppercase hover:opacity-60 transition py-1.5 px-2">
+        <button type="button" data-action="open-profile" id="header-profile-btn" aria-label="Account Profile" class="relative inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wider uppercase p-1.5 sm:px-2.5 sm:py-1 border border-[#E5E5E5] hover:border-[#111111] transition shrink-0">
           <svg class="w-4 h-4 stroke-[#111111]" fill="none" stroke-width="1.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
           </svg>
-          <span class="hidden md:inline" data-i18n="myOrdersLink">My Orders</span>
+          <span id="header-profile-dot" class="absolute top-0.5 end-0.5 sm:static w-1.5 h-1.5 rounded-full bg-[#111111]"></span>
+          <span id="header-profile-label" class="hidden sm:inline truncate max-w-[90px]">Guest</span>
+        </button>
+
+        <button type="button" data-action="go-orders" aria-label="My Orders" class="hidden sm:flex items-center gap-1.5 text-xs font-medium tracking-wider uppercase hover:opacity-60 transition py-1.5 px-2">
+          <span data-i18n="myOrdersLink">My Orders</span>
           <span id="orders-indicator-dot" class="hidden w-1.5 h-1.5 rounded-full bg-[#B91C1C]"></span>
         </button>
 
-        <button type="button" data-action="open-cart" aria-label="Shopping Bag" class="p-2 -me-2 hover:opacity-60 transition relative flex items-center gap-1.5">
+        <button type="button" data-action="open-cart" aria-label="Shopping Bag" class="p-1.5 hover:opacity-60 transition relative flex items-center gap-1 shrink-0">
           <svg class="w-5 h-5 stroke-[#111111]" fill="none" stroke-width="1.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z" />
           </svg>
@@ -449,7 +476,7 @@
     /*************************************************************************
      * 2. MALE MODEL AI STUDIO LOOKBOOK PHOTOGRAPHY & CATALOG DATA
      *************************************************************************/
-    const HERO_CAMPAIGN_IMAGE = "../images/hero-lookbook.jpg";
+    const HERO_CAMPAIGN_IMAGE = "../images/trench-coat.jpg";
 
     const WILAYAS_58 = [
       { code: "01", fr: "01 - Adrar", ar: "01 - أدرار", deskDelta: 400, homeDelta: 450 },
@@ -1937,7 +1964,7 @@
     const I18N = {
       fr: {
         topBanner: "FREE SHIPPING ON ORDERS OVER 12,000 DA • 1–3 DAY DELIVERY ACROSS 58 WILAYAS",
-        searchPlaceholder: "What are you looking for? (Tee, knitwear, trousers, hoodie, jacket...)",
+        searchPlaceholder: "Rechercher...",
         myOrdersLink: "My Orders",
         heroKicker: "MENSWEAR COLLECTION 2026 • ALGERIA",
         heroTitle: "NOIR STUDIO MENSWEAR",
@@ -2002,7 +2029,7 @@
       },
       ar: {
         topBanner: "توصيل مجاني للطلبات فوق 12,000 دج • توصيل 1–3 أيام إلى 58 ولاية",
-        searchPlaceholder: "عن ماذا تبحث؟ (تيشيرت، كنزة، بنطال، هودي، جاكيت...)",
+        searchPlaceholder: "ابحث في المتجر...",
         myOrdersLink: "طلباتي",
         heroKicker: "تشكيلة الرجال 2026 • الجزائر",
         heroTitle: "أزياء الرجال NOIR STUDIO",
@@ -2501,9 +2528,13 @@
       document.getElementById("cart-drawer-title").textContent = `Cart (${bagTotal})`;
 
       const profLbl = document.getElementById("header-profile-label");
+      const profDot = document.getElementById("header-profile-dot");
+      const isSignedIn = Boolean(appState.authSession && !appState.authSession.isGuest);
       if (profLbl) {
-        const u = appState.authSession;
-        profLbl.textContent = u && !u.isGuest ? u.username : (appState.lang === "ar" ? "ضيف" : "Guest");
+        profLbl.textContent = isSignedIn ? appState.authSession.username : (appState.lang === "ar" ? "ضيف" : "Guest");
+      }
+      if (profDot) {
+        profDot.style.backgroundColor = isSignedIn ? "#15803D" : "#111111";
       }
 
       const dot = document.getElementById("orders-indicator-dot");
@@ -2973,12 +3004,12 @@
                 </div>
               </div>
 
-              <div class="md:col-span-6 h-[340px] sm:h-[460px] bg-[#EAE8E3] overflow-hidden">
+              <div class="md:col-span-6 w-full h-[380px] sm:h-[460px] bg-[#EAE8E3] overflow-hidden">
                 <img
                   src="${HERO_CAMPAIGN_IMAGE}"
                   onerror="this.src='${heroFallback}'"
                   alt="NOIR STUDIO Menswear Campaign"
-                  class="w-full h-full object-cover object-center"
+                  class="w-full h-full object-cover object-top block"
                 />
               </div>
             </div>
