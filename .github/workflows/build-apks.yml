@@ -24,6 +24,9 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Compute APK version code
+        run: echo "APP_VERSION_CODE=$((GITHUB_RUN_NUMBER + 10))" >> "$GITHUB_ENV"
+
       - name: Install Capacitor dependencies (App 1)
         working-directory: mobile-app1
         run: |
@@ -33,7 +36,7 @@ jobs:
       - name: Build App 1 Storefront Debug APK
         working-directory: mobile-app1/android
         env:
-          BUILD_NUMBER: ${{ github.run_number + 10 }}
+          BUILD_NUMBER: ${{ env.APP_VERSION_CODE }}
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -47,7 +50,7 @@ jobs:
       - name: Build App 2 Admin Debug APK
         working-directory: mobile-app2/android
         env:
-          BUILD_NUMBER: ${{ github.run_number + 10 }}
+          BUILD_NUMBER: ${{ env.APP_VERSION_CODE }}
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
