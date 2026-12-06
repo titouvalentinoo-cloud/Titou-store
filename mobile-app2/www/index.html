@@ -192,15 +192,17 @@
       { label: "Trench Coat", url: "./images/trench-coat.jpg" }
     ];
 
-    function buildStudioFallbackSvg(label = "NOIR STUDIO") {
-      const svg = `
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="100%" height="100%">
-          <rect width="600" height="800" fill="#F5F4F0"/>
-          <path d="M210 170 L275 140 L325 140 L390 170 L470 245 L425 305 L380 265 L380 650 L220 650 L220 265 L175 305 L130 245 Z" fill="#18181B"/>
-          <text x="300" y="720" text-anchor="middle" fill="#111111" font-size="16" letter-spacing="6" font-family="Inter, sans-serif" font-weight="600">${label}</text>
-        </svg>
-      `;
-      return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+    
+    function resolveRealJpgPath(url, fallbackUrl) {
+      const basePrefix = "./images/";
+      const raw = String(url || "").trim();
+      if (!raw || /\.svg(\?|$)/i.test(raw) || raw.includes("image_generation_content") || raw.includes("unsplash.com") || raw.startsWith("data:image/svg")) {
+        return fallbackUrl;
+      }
+      if (raw.startsWith("./images/") || raw.startsWith("./images/")) {
+        return basePrefix + raw.replace(/^\.\.\/images\//, "").replace(/^\.\/images\//, "");
+      }
+      return raw;
     }
 
     const DEFAULT_SETTINGS = {
@@ -1552,13 +1554,19 @@
 
     // Seed shared localStorage keys ONLY if they do not exist yet, and merge new multi-color defaults
     function normalizeAdminProduct(prod) {
+      const defMatch = DEFAULT_PRODUCTS.find((d) => d.id === prod.id) || DEFAULT_PRODUCTS[0];
+      const defImg = (defMatch && defMatch.images && defMatch.images[0]) || "./images/oversized-tee.jpg";
+      if (!Array.isArray(prod.images) || prod.images.length === 0) {
+        prod.images = [...defMatch.images];
+      } else {
+        prod.images = prod.images.map((u, i) => resolveRealJpgPath(u, (defMatch.images && defMatch.images[i]) || defImg));
+      }
       if (!prod.colorImages || typeof prod.colorImages !== "object") prod.colorImages = {};
       if (!prod.stockByColorAndSize || typeof prod.stockByColorAndSize !== "object") prod.stockByColorAndSize = {};
       (prod.colors || []).forEach((c, idx) => {
-        if (!prod.colorImages[c.nameFr]) {
-          prod.colorImages[c.nameFr] = c.image || (prod.images && (prod.images[idx] || prod.images[0])) || "./images/hero-lookbook.jpg";
-        }
-        if (!c.image) c.image = prod.colorImages[c.nameFr];
+        const defColorImg = (defMatch && defMatch.colorImages && defMatch.colorImages[c.nameFr]) || (defMatch && defMatch.images && (defMatch.images[idx] || defMatch.images[0])) || defImg;
+        prod.colorImages[c.nameFr] = resolveRealJpgPath(prod.colorImages[c.nameFr] || c.image || (prod.images && (prod.images[idx] || prod.images[0])), defColorImg);
+        c.image = prod.colorImages[c.nameFr];
         if (!prod.stockByColorAndSize[c.nameFr]) {
           prod.stockByColorAndSize[c.nameFr] = {
             S: Number((prod.variants && prod.variants[`${c.nameFr}|S`]) || 0),
@@ -1665,8 +1673,15 @@
       rtdb.ref("noir_studio/products").on("value", (snap) => {
         const val = snap.val();
         if (Array.isArray(val) && val.length > 0) {
+          const hadBroken = val.some((p) =>
+            (p.images || []).some((u) => /\.svg/i.test(String(u)) || String(u).includes("image_generation_content") || String(u).includes("unsplash.com")) ||
+            Object.values(p.colorImages || {}).some((u) => /\.svg/i.test(String(u)))
+          );
           adminState.products = val.map(normalizeAdminProduct);
           try { localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(adminState.products)); } catch {}
+          if (hadBroken) {
+            rtdb.ref("noir_studio/products").set(adminState.products).catch(() => {});
+          }
           syncAdminShell();
           renderAdminViewport();
         } else if (val === null) {
@@ -2276,10 +2291,9 @@
                                   .map((it) => {
                                     const pMatch = adminState.products.find((p) => p.id === it.productId);
                                     const thumb = pMatch && pMatch.images && pMatch.images[0] ? pMatch.images[0] : "./images/hero-lookbook.jpg";
-                                    const fb = buildStudioFallbackSvg(it.titleFr || "NOIR STUDIO");
                                     return `
                                       <div class="py-2 first:pt-0 flex items-center gap-3">
-                                        <img src="${thumb}" onerror="this.src='${fb}'" alt="${it.titleFr}" class="w-10 h-12 object-cover bg-[#F5F4F0] border border-[#E5E5E5] shrink-0" />
+                                        <img src="${thumb}" alt="${it.titleFr}" class="w-10 h-12 object-cover bg-[#F5F4F0] border border-[#E5E5E5] shrink-0" />
                                         <div class="flex-1 min-w-0">
                                           <div class="font-semibold text-[#111111] truncate">${it.titleFr}</div>
                                           <div class="text-[11px] text-[#6B7280]">${it.colorName} / Taille <strong>${it.size}</strong> × ${it.qty}</div>
@@ -2644,10 +2658,9 @@
                                     .map((i) => {
                                       const pMatch = adminState.products.find((p) => p.id === i.productId);
                                       const thumb = pMatch && pMatch.images && pMatch.images[0] ? pMatch.images[0] : "./images/hero-lookbook.jpg";
-                                      const fb = buildStudioFallbackSvg(i.titleFr || "NOIR STUDIO");
                                       return `
                                         <div class="py-1.5 first:pt-0 flex items-center gap-2.5">
-                                          <img src="${thumb}" onerror="this.src='${fb}'" alt="${i.titleFr}" class="w-9 h-11 object-cover bg-[#F5F4F0] border border-[#E5E5E5] shrink-0" />
+                                          <img src="${thumb}" alt="${i.titleFr}" class="w-9 h-11 object-cover bg-[#F5F4F0] border border-[#E5E5E5] shrink-0" />
                                           <div class="flex-1 min-w-0">
                                             <div class="font-semibold text-[#111111] truncate">${i.titleFr}</div>
                                             <div class="text-[11px] text-[#6B7280]">${i.colorName} / ${i.size} × ${i.qty}</div>
@@ -2811,13 +2824,11 @@
             ${adminState.products
               .map((prod) => {
                 const totalStock = getProductTotalStock(prod);
-                const fallback = buildStudioFallbackSvg(prod.titleFr);
                 return `
                   <div class="border border-[#E5E5E5] p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div class="flex items-start sm:items-center gap-4">
                       <img
                         src="${prod.images[0]}"
-                        onerror="this.src='${fallback}'"
                         alt="${prod.titleFr}"
                         class="w-16 h-20 object-cover bg-[#F5F4F0] border border-[#E5E5E5] shrink-0"
                       />
@@ -2945,7 +2956,6 @@
         .map((row, idx) => {
           const cSub = Number(row.S || 0) + Number(row.M || 0) + Number(row.L || 0) + Number(row.XL || 0);
           overall += cSub;
-          const fb = buildStudioFallbackSvg(row.nameFr || "COLOR");
           return `
             <div class="border border-[#E5E5E5] bg-white p-3 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2962,7 +2972,7 @@
               </div>
 
               <div class="flex flex-wrap items-center gap-2">
-                <img src="${row.image || "./images/hero-lookbook.jpg"}" onerror="this.src='${fb}'" class="w-10 h-12 object-cover bg-[#F5F4F0] border border-[#E5E5E5] shrink-0" />
+                <img src="${row.image || "./images/hero-lookbook.jpg"}" class="w-10 h-12 object-cover bg-[#F5F4F0] border border-[#E5E5E5] shrink-0" />
                 <input type="text" value="${row.image || ""}" onchange="modalColorRows[${idx}].image=this.value; renderColorBuilderRows();" placeholder="Photo URL or ./images/..." class="flex-1 min-w-[140px] border border-[#E5E5E5] px-2.5 py-1.5 text-xs" />
                 <label class="px-2.5 py-1.5 border border-[#111111] text-[10px] font-semibold uppercase cursor-pointer hover:bg-[#111111] hover:text-white transition">
                   Upload Photo
@@ -3312,11 +3322,10 @@
               : `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                   ${zeroStockProducts
                     .map((prod) => {
-                      const fallback = buildStudioFallbackSvg(prod.titleFr);
                       return `
                         <div class="border border-[#E5E5E5] p-5 flex flex-col justify-between gap-4">
                           <div class="flex items-center gap-4">
-                            <img src="${prod.images[0]}" onerror="this.src='${fallback}'" class="w-16 h-20 object-cover bg-[#F5F4F0]" />
+                            <img src="${prod.images[0]}" class="w-16 h-20 object-cover bg-[#F5F4F0]" />
                             <div>
                               <span class="text-[10px] font-bold uppercase px-2 py-0.5 bg-[#B91C1C] text-white">0 PIÈCES • SOLD OUT</span>
                               <h3 class="text-sm font-bold mt-1.5">${prod.titleFr}</h3>
@@ -3332,7 +3341,7 @@
                                   <div class="bg-[#FAFAFA] border border-[#E5E5E5] p-3 space-y-2">
                                     <div class="flex items-center justify-between">
                                       <div class="flex items-center gap-2 text-xs font-semibold">
-                                        <img src="${cImg}" onerror="this.src='${fallback}'" class="w-6 h-8 object-cover bg-[#F5F4F0]" />
+                                        <img src="${cImg}" class="w-6 h-8 object-cover bg-[#F5F4F0]" />
                                         <span class="w-3 h-3 rounded-full border border-[#D4D4D4]" style="background-color:${c.hex}"></span>
                                         <span>${c.nameFr}</span>
                                       </div>

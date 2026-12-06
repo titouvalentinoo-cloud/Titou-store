@@ -462,17 +462,6 @@
         .replace(/'/g, "&#39;");
     }
 
-    function buildGracefulFallbackSvg(label = "NOIR STUDIO") {
-      const svg = `
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="100%" height="100%">
-          <rect width="600" height="800" fill="#F5F4F0"/>
-          <path d="M210 170 L275 140 L325 140 L390 170 L470 245 L425 305 L380 265 L380 650 L220 650 L220 265 L175 305 L130 245 Z" fill="#18181B"/>
-          <text x="300" y="720" text-anchor="middle" fill="#111111" font-size="14" letter-spacing="5" font-family="Inter, sans-serif" font-weight="600">${escapeHtml(label)}</text>
-        </svg>
-      `;
-      return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-    }
-
     /*************************************************************************
      * 2. MALE MODEL AI STUDIO LOOKBOOK PHOTOGRAPHY & CATALOG DATA
      *************************************************************************/
@@ -538,6 +527,19 @@
       { code: "57", fr: "57 - El M'Ghair", ar: "57 - المغير", deskDelta: 250, homeDelta: 300 },
       { code: "58", fr: "58 - El Meniaa", ar: "58 - المنيعة", deskDelta: 300, homeDelta: 350 }
     ];
+
+    
+    function resolveRealJpgPath(url, fallbackUrl) {
+      const basePrefix = "./images/";
+      const raw = String(url || "").trim();
+      if (!raw || /\.svg(\?|$)/i.test(raw) || raw.includes("image_generation_content") || raw.includes("unsplash.com") || raw.startsWith("data:image/svg")) {
+        return fallbackUrl;
+      }
+      if (raw.startsWith("./images/") || raw.startsWith("./images/")) {
+        return basePrefix + raw.replace(/^\.\.\/images\//, "").replace(/^\.\/images\//, "");
+      }
+      return raw;
+    }
 
     const DEFAULT_SETTINGS = {
       brandName: "NOIR STUDIO",
@@ -1784,8 +1786,11 @@
 
     function ensureProductPhotos(prod, idx = 0) {
       const defMatch = DEFAULT_PRODUCTS.find((d) => d.id === prod.id) || DEFAULT_PRODUCTS[idx % DEFAULT_PRODUCTS.length];
+      const defImg = (defMatch && defMatch.images && defMatch.images[0]) || "./images/trench-coat.jpg";
       if (!Array.isArray(prod.images) || prod.images.length === 0) {
         prod.images = [...defMatch.images];
+      } else {
+        prod.images = prod.images.map((u, i) => resolveRealJpgPath(u, (defMatch.images && defMatch.images[i]) || defImg));
       }
       if (defMatch) {
         if (!prod.titleAr || /\?\?\?/.test(prod.titleAr)) prod.titleAr = defMatch.titleAr;
@@ -1803,10 +1808,9 @@
           const defCol = (defMatch.colors || []).find((dc) => dc.nameFr === c.nameFr);
           if (defCol && defCol.nameAr) c.nameAr = defCol.nameAr;
         }
-        if (!prod.colorImages[c.nameFr]) {
-          prod.colorImages[c.nameFr] = c.image || prod.images[cIdx] || prod.images[0];
-        }
-        if (!c.image) c.image = prod.colorImages[c.nameFr];
+        const defColorImg = (defMatch && defMatch.colorImages && defMatch.colorImages[c.nameFr]) || (defMatch && defMatch.images && (defMatch.images[cIdx] || defMatch.images[0])) || defImg;
+        prod.colorImages[c.nameFr] = resolveRealJpgPath(prod.colorImages[c.nameFr] || c.image || prod.images[cIdx], defColorImg);
+        c.image = prod.colorImages[c.nameFr];
         if (!prod.stockByColorAndSize[c.nameFr]) {
           prod.stockByColorAndSize[c.nameFr] = {
             S: Number((prod.variants && prod.variants[`${c.nameFr}|S`]) || 0),
@@ -1914,8 +1918,15 @@
       rtdb.ref("noir_studio/products").on("value", (snap) => {
         const val = snap.val();
         if (Array.isArray(val) && val.length > 0) {
+          const hadBroken = val.some((p) =>
+            (p.images || []).some((u) => /\.svg/i.test(String(u)) || String(u).includes("image_generation_content") || String(u).includes("unsplash.com")) ||
+            Object.values(p.colorImages || {}).some((u) => /\.svg/i.test(String(u)))
+          );
           appState.products = val.map(ensureProductPhotos);
           try { window.localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(appState.products)); } catch {}
+          if (hadBroken) {
+            rtdb.ref("noir_studio/products").set(appState.products).catch(() => {});
+          }
           syncHeaderUI();
           renderCurrentView();
         } else if (val === null) {
@@ -2688,10 +2699,9 @@
           const lineTotal = prod.price * item.qty;
           subtotal += lineTotal;
           const thumb = prod.images[0];
-          const fallback = buildGracefulFallbackSvg(prod.titleFr);
           return `
             <div class="flex gap-3.5 pb-4 border-b border-[#E5E5E5]">
-              <img src="${escapeHtml(thumb)}" onerror="this.src='${fallback}'" alt="${escapeHtml(pTitle(prod))}" class="w-16 h-20 object-cover bg-[#F5F4F0] shrink-0" />
+              <img src="${escapeHtml(thumb)}" alt="${escapeHtml(pTitle(prod))}" class="w-16 h-20 object-cover bg-[#F5F4F0] shrink-0" />
               <div class="flex-1 min-w-0">
                 <h4 class="text-xs font-semibold text-[#111111] truncate">${escapeHtml(pTitle(prod))}</h4>
                 <p class="text-[11px] text-[#6B7280] mt-0.5">${escapeHtml(item.colorName)} / ${escapeHtml(item.size)}</p>
@@ -2788,10 +2798,9 @@
 
           <div class="max-h-44 overflow-y-auto divide-y divide-[#E5E5E5] border border-[#E5E5E5] bg-[#FAFAFA] px-3">
             ${itemsToCheckout.map((it) => {
-              const fb = buildGracefulFallbackSvg(it.titleFr);
               return `
                 <div class="py-2.5 flex items-center gap-3">
-                  <img src="${escapeHtml(it.thumb)}" onerror="this.src='${fb}'" alt="${escapeHtml(appState.lang === "ar" ? it.titleAr : it.titleFr)}" class="w-11 h-14 object-cover bg-[#F5F4F0] shrink-0" />
+                  <img src="${escapeHtml(it.thumb)}" alt="${escapeHtml(appState.lang === "ar" ? it.titleAr : it.titleFr)}" class="w-11 h-14 object-cover bg-[#F5F4F0] shrink-0" />
                   <div class="flex-1 min-w-0">
                     <div class="text-xs font-semibold text-[#111111] truncate">${escapeHtml(appState.lang === "ar" ? it.titleAr : it.titleFr)}</div>
                     <div class="text-[11px] text-[#6B7280]">${escapeHtml(it.colorName)} / ${escapeHtml(it.size)} × ${it.qty}</div>
@@ -2979,9 +2988,6 @@
         "Jackets",
         "Knitwear"
       ];
-
-      const heroFallback = buildGracefulFallbackSvg("NOIR STUDIO MENSWEAR");
-
       return `
         <div class="animate-view">
           <!-- Editorial Lookbook Hero Banner with AI Male Studio Campaign Photo -->
@@ -3007,7 +3013,6 @@
               <div class="md:col-span-6 w-full h-[380px] sm:h-[460px] bg-[#EAE8E3] overflow-hidden">
                 <img
                   src="${HERO_CAMPAIGN_IMAGE}"
-                  onerror="this.src='${heroFallback}'"
                   alt="NOIR STUDIO Menswear Campaign"
                   class="w-full h-full object-cover object-top block"
                 />
@@ -3068,14 +3073,11 @@
                         const activeCardColorIdx = appState.cardSelectedColor[prod.id] || 0;
                         const activeCardColor = (prod.colors && prod.colors[activeCardColorIdx]) || (prod.colors && prod.colors[0]);
                         const cardImg = activeCardColor ? getColorImage(prod, activeCardColor.nameFr) : prod.images[0];
-                        const fallback = buildGracefulFallbackSvg(prod.titleFr);
-
                         return `
                           <article data-open-product="${escapeHtml(prod.id)}" class="group cursor-pointer flex flex-col">
                             <div class="relative aspect-[3/4] bg-[#F5F4F0] overflow-hidden">
                               <img
                                 src="${escapeHtml(cardImg)}"
-                                onerror="this.src='${fallback}'"
                                 alt="${escapeHtml(pTitle(prod))}"
                                 class="w-full h-full object-cover object-top group-hover:scale-[1.03] transition duration-500"
                               />
@@ -3155,8 +3157,6 @@
       const shippingFee = calcShippingFee(appState.wilayaCode, appState.deliveryType, itemSubtotal);
       const finalPrice = itemSubtotal + shippingFee;
       const relatedProducts = appState.products.filter((p) => p.id !== prod.id).slice(0, 4);
-      const fallback = buildGracefulFallbackSvg(prod.titleFr);
-
       return `
         <div class="animate-view max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-12">
           <div class="flex items-center justify-between">
@@ -3174,7 +3174,6 @@
               <div class="aspect-[3/4] bg-[#F5F4F0] overflow-hidden border border-[#E5E5E5]">
                 <img
                   src="${escapeHtml(gallery[appState.previewImgIdx] || gallery[0])}"
-                  onerror="this.src='${fallback}'"
                   alt="${escapeHtml(pTitle(prod))}"
                   class="w-full h-full object-cover object-top"
                 />
@@ -3187,7 +3186,7 @@
                     <button type="button" data-thumb-idx="${idx}" class="aspect-[3/4] bg-[#F5F4F0] overflow-hidden border ${
                       appState.previewImgIdx === idx ? "border-[#111111] ring-1 ring-[#111111]" : "border-[#E5E5E5] opacity-70 hover:opacity-100"
                     } transition">
-                      <img src="${escapeHtml(imgUrl)}" onerror="this.src='${fallback}'" alt="Thumbnail ${idx + 1}" class="w-full h-full object-cover object-top" />
+                      <img src="${escapeHtml(imgUrl)}" alt="Thumbnail ${idx + 1}" class="w-full h-full object-cover object-top" />
                     </button>
                   `
                   )
@@ -3379,11 +3378,10 @@
                 .map((rp) => {
                   const rStock = getProductTotalStock(rp);
                   const rImg = rp.images[0];
-                  const rFallback = buildGracefulFallbackSvg(rp.titleFr);
                   return `
                     <div data-open-product="${escapeHtml(rp.id)}" class="cursor-pointer group">
                       <div class="relative aspect-[3/4] bg-[#F5F4F0] overflow-hidden">
-                        <img src="${escapeHtml(rImg)}" onerror="this.src='${rFallback}'" alt="${escapeHtml(pTitle(rp))}" class="w-full h-full object-cover object-top group-hover:scale-105 transition duration-500" />
+                        <img src="${escapeHtml(rImg)}" alt="${escapeHtml(pTitle(rp))}" class="w-full h-full object-cover object-top group-hover:scale-105 transition duration-500" />
                         ${rStock <= 0 ? `<span class="absolute top-2 start-2 bg-white px-2 py-0.5 text-[10px] font-bold uppercase text-[#B91C1C]">${t("soldOut")}</span>` : ""}
                       </div>
                       <div class="pt-2.5 text-center space-y-1">
@@ -3635,10 +3633,9 @@
                         .map((it) => {
                           const pMatch = appState.products.find((p) => p.id === it.productId);
                           const thumb = pMatch && pMatch.images[0] ? pMatch.images[0] : "./images/hero-lookbook.jpg";
-                          const fb = buildGracefulFallbackSvg(it.titleFr || "NOIR STUDIO");
                           return `
                             <div class="py-3 flex items-center gap-3.5">
-                              <img src="${escapeHtml(thumb)}" onerror="this.src='${fb}'" alt="${escapeHtml(appState.lang === "ar" ? it.titleAr : it.titleFr)}" class="w-14 h-18 object-cover bg-[#F5F4F0] shrink-0 border border-[#E5E5E5]" />
+                              <img src="${escapeHtml(thumb)}" alt="${escapeHtml(appState.lang === "ar" ? it.titleAr : it.titleFr)}" class="w-14 h-18 object-cover bg-[#F5F4F0] shrink-0 border border-[#E5E5E5]" />
                               <div class="flex-1 min-w-0">
                                 <div class="text-xs font-semibold text-[#111111] truncate">${escapeHtml(appState.lang === "ar" ? it.titleAr : it.titleFr)}</div>
                                 <div class="text-[11px] text-[#6B7280] mt-0.5">${escapeHtml(it.colorName)} / ${escapeHtml(it.size)} • ${t("qty")}: ${it.qty}</div>
@@ -3769,7 +3766,6 @@
       dropdown.innerHTML = matches
         .map((p) => {
           const img = p.images && p.images[0] ? p.images[0] : "./images/hero-lookbook.jpg";
-          const fb = buildGracefulFallbackSvg(p.titleFr);
           const stock = getProductTotalStock(p);
           return `
             <button
@@ -3777,7 +3773,7 @@
               data-spotlight-product="${escapeHtml(p.id)}"
               class="w-full px-4 py-3 flex items-center gap-3.5 text-start hover:bg-[#FAFAFA] transition"
             >
-              <img src="${escapeHtml(img)}" onerror="this.src='${fb}'" alt="${escapeHtml(pTitle(p))}" class="w-12 h-16 object-cover bg-[#F5F4F0] border border-[#E5E5E5] shrink-0" />
+              <img src="${escapeHtml(img)}" alt="${escapeHtml(pTitle(p))}" class="w-12 h-16 object-cover bg-[#F5F4F0] border border-[#E5E5E5] shrink-0" />
               <div class="flex-1 min-w-0">
                 <div class="text-xs sm:text-sm font-medium text-[#111111] truncate">${escapeHtml(pTitle(p))}</div>
                 <div class="text-[11px] text-[#6B7280] mt-0.5">${escapeHtml(p.category)} • ${stock > 0 ? `${stock} ${t("piecesLeft")}` : t("soldOut")}</div>
