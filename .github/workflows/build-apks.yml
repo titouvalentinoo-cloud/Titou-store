@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apks:
     runs-on: ubuntu-latest
@@ -55,14 +58,41 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
+      - name: Stage signed APKs & update downloads/black-code.apk
+        run: |
+          mkdir -p downloads release-apks
+          cp mobile-app1/android/app/build/outputs/apk/debug/app-debug.apk release-apks/black-code-storefront.apk
+          cp mobile-app2/android/app/build/outputs/apk/debug/app-debug.apk release-apks/black-code-admin.apk
+          cp release-apks/black-code-storefront.apk downloads/black-code.apk
+
+      - name: Commit updated downloads/black-code.apk
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads/black-code.apk
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update downloads/black-code.apk [skip ci]"
+            git push
+          fi
+
+      - name: Publish Latest GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: BLACK CODE Latest APKs
+          make_latest: true
+          files: |
+            release-apks/black-code-storefront.apk
+            release-apks/black-code-admin.apk
+
       - name: Upload BLACK CODE Storefront APK
         uses: actions/upload-artifact@v4
         with:
           name: black-code-storefront.apk
-          path: mobile-app1/android/app/build/outputs/apk/debug/app-debug.apk
+          path: release-apks/black-code-storefront.apk
 
       - name: Upload BLACK CODE Admin APK
         uses: actions/upload-artifact@v4
         with:
           name: black-code-admin.apk
-          path: mobile-app2/android/app/build/outputs/apk/debug/app-debug.apk
+          path: release-apks/black-code-admin.apk
