@@ -77,7 +77,7 @@
       <button onclick="setActiveTab('hub')" class="flex items-center gap-2.5 text-start">
         <img src="../images/black-code-header.png" alt="BLACK CODE" class="h-6 sm:h-7 w-auto object-contain" />
         <span class="text-sm sm:text-base font-bold tracking-[0.18em] uppercase text-[#111111]" id="header-brand-title">
-          BLACK CODE — EDITOR ADMIN
+          BLACK CODE EDITOR
         </span>
       </button>
 
@@ -1889,8 +1889,8 @@
         if (dot) {
           dot.className =
             i < adminState.pinInput.length
-              ? "w-3.5 h-3.5 rounded-full bg-[#111111] transition"
-              : "w-3.5 h-3.5 rounded-full border border-[#111111] transition";
+              ? "w-3.5 h-3.5 rounded-full bg-white border border-white transition"
+              : "w-3.5 h-3.5 rounded-full border border-white/70 transition";
         }
       }
     }
@@ -1921,8 +1921,7 @@
         el.textContent = t(el.getAttribute("data-i18n"));
       });
 
-      const brandName = adminState.settings.brandName || "BLACK CODE";
-      document.getElementById("header-brand-title").textContent = `${brandName} — EDITOR ADMIN`;
+      document.getElementById("header-brand-title").textContent = "BLACK CODE EDITOR";
 
       const lockBtn = document.getElementById("lock-header-btn");
       const undoBtn = document.getElementById("undo-header-btn");
@@ -2005,45 +2004,45 @@
      *************************************************************************/
     function renderPinLockScreen() {
       return `
-        <div class="animate-view max-w-sm mx-auto px-4 py-16 text-center space-y-6">
-          <div class="space-y-2">
-            <div class="w-16 h-16 mx-auto border border-[#111111] bg-white flex items-center justify-center p-2">
-              <img src="../images/black-code-header.png" alt="BLACK CODE" class="w-full h-full object-contain" />
+        <div class="min-h-[calc(100vh-4rem)] bg-[#111111] text-white flex items-center justify-center px-4 py-12">
+          <div class="animate-view w-full max-w-sm text-center space-y-6">
+            <div class="space-y-3">
+              <img src="../images/black-code-white.png" alt="BLACK CODE" class="h-16 sm:h-20 w-auto mx-auto object-contain block" />
+              <h1 class="text-base font-bold uppercase tracking-[0.22em] text-white">BLACK CODE EDITOR</h1>
+              <p class="text-xs text-white/70">${t("lockSub")}</p>
+              <p class="text-[11px] font-medium text-white/90 bg-white/10 inline-block px-3 py-1 border border-white/20">
+                ${t("lockHint")}
+              </p>
             </div>
-            <h1 class="text-lg font-bold uppercase tracking-[0.22em]">${t("lockTitle")}</h1>
-            <p class="text-xs text-[#6B7280]">${t("lockSub")}</p>
-            <p class="text-[11px] font-medium text-[#111111] bg-[#F5F4F0] inline-block px-3 py-1 border border-[#E5E5E5]">
-              ${t("lockHint")}
-            </p>
-          </div>
 
-          <!-- 6 PIN Visual Dots -->
-          <div class="flex items-center justify-center gap-3.5 py-2">
-            ${[0, 1, 2, 3, 4, 5]
-              .map((i) => `<span id="admin-pin-dot-${i}" class="w-3.5 h-3.5 rounded-full border border-[#111111] transition"></span>`)
-              .join("")}
-          </div>
+            <!-- 6 PIN Visual Dots -->
+            <div class="flex items-center justify-center gap-3.5 py-2">
+              ${[0, 1, 2, 3, 4, 5]
+                .map((i) => `<span id="admin-pin-dot-${i}" class="w-3.5 h-3.5 rounded-full border border-white/70 transition"></span>`)
+                .join("")}
+            </div>
 
-          <!-- Minimalist Numeric Keypad -->
-          <div class="grid grid-cols-3 gap-2.5 max-w-[260px] mx-auto">
-            ${[1, 2, 3, 4, 5, 6, 7, 8, 9]
-              .map(
-                (num) => `
-                <button onclick="enterPinDigit(${num})" class="h-14 border border-[#E5E5E5] hover:border-[#111111] hover:bg-[#111111] hover:text-white text-base font-semibold transition active:scale-95">
-                  ${num}
-                </button>
-              `
-              )
-              .join("")}
-            <button onclick="adminState.pinInput=''; updatePinDotsUI();" class="h-14 border border-[#E5E5E5] text-[11px] font-semibold uppercase text-[#6B7280] hover:text-[#111111]">
-              Clear
-            </button>
-            <button onclick="enterPinDigit(0)" class="h-14 border border-[#E5E5E5] hover:border-[#111111] hover:bg-[#111111] hover:text-white text-base font-semibold transition active:scale-95">
-              0
-            </button>
-            <button onclick="backspacePin()" class="h-14 border border-[#E5E5E5] text-sm font-semibold hover:bg-[#F5F4F0]">
-              ⌫
-            </button>
+            <!-- Minimalist Numeric Keypad -->
+            <div class="grid grid-cols-3 gap-2.5 max-w-[260px] mx-auto">
+              ${[1, 2, 3, 4, 5, 6, 7, 8, 9]
+                .map(
+                  (num) => `
+                  <button onclick="enterPinDigit(${num})" class="h-14 border border-white/25 bg-white/5 hover:bg-white hover:text-[#111111] text-base font-semibold transition active:scale-95">
+                    ${num}
+                  </button>
+                `
+                )
+                .join("")}
+              <button onclick="adminState.pinInput=''; updatePinDotsUI();" class="h-14 border border-white/25 text-[11px] font-semibold uppercase text-white/70 hover:text-white">
+                Clear
+              </button>
+              <button onclick="enterPinDigit(0)" class="h-14 border border-white/25 bg-white/5 hover:bg-white hover:text-[#111111] text-base font-semibold transition active:scale-95">
+                0
+              </button>
+              <button onclick="backspacePin()" class="h-14 border border-white/25 text-sm font-semibold hover:bg-white/15">
+                ⌫
+              </button>
+            </div>
           </div>
         </div>
       `;
