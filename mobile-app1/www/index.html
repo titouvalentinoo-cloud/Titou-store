@@ -57,9 +57,65 @@
     .animate-view { animation: fadeSlide 0.22s ease-out forwards; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Animated Welcome Gateway Ken Burns & Staggered Entrance */
+    @keyframes kenBurnsSlide {
+      0%   { opacity: 0; transform: scale(1.0) translate(0%, 0%); }
+      8%   { opacity: 1; }
+      25%  { opacity: 1; transform: scale(1.08) translate(-1.5%, -1%); }
+      33%  { opacity: 0; }
+      100% { opacity: 0; transform: scale(1.08) translate(-1.5%, -1%); }
+    }
+    .kb-slide {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      animation: kenBurnsSlide 20s ease-in-out infinite;
+    }
+    .kb-slide:nth-child(1) { animation-delay: 0s; }
+    .kb-slide:nth-child(2) { animation-delay: 5s; }
+    .kb-slide:nth-child(3) { animation-delay: 10s; }
+    .kb-slide:nth-child(4) { animation-delay: 15s; }
+
+    @keyframes fadeUpStagger {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .stagger-1 { opacity: 0; animation: fadeUpStagger 0.6s ease-out 0.1s forwards; }
+    .stagger-2 { opacity: 0; animation: fadeUpStagger 0.6s ease-out 0.25s forwards; }
+    .stagger-3 { opacity: 0; animation: fadeUpStagger 0.6s ease-out 0.4s forwards; }
+
+    @keyframes lightShimmer {
+      0%, 100% { opacity: 0.18; transform: translateX(-10%); }
+      50% { opacity: 0.32; transform: translateX(10%); }
+    }
+    .gateway-shimmer {
+      animation: lightShimmer 8s ease-in-out infinite;
+    }
   </style>
 </head>
 <body class="bg-white text-[#111111] min-h-screen flex flex-col selection:bg-[#111111] selection:text-white">
+
+  <!-- ANIMATED FIRST-PAGE WELCOME / AUTH GATEWAY -->
+  <div id="welcome-gateway" class="fixed inset-0 z-[60] hidden bg-[#111111] text-white overflow-y-auto">
+    <!-- Animated Ken Burns Moving Editorial Background -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none">
+      <img src="./images/hero-lookbook.jpg" alt="" class="kb-slide" />
+      <img src="./images/trench-coat.jpg" alt="" class="kb-slide" />
+      <img src="./images/harrington-jacket.jpg" alt="" class="kb-slide" />
+      <img src="./images/boxy-hoodie.jpg" alt="" class="kb-slide" />
+      <div class="absolute inset-0" style="background: linear-gradient(180deg, rgba(17,17,17,0.72) 0%, rgba(17,17,17,0.58) 48%, rgba(17,17,17,0.90) 100%);"></div>
+      <div class="gateway-shimmer absolute -inset-x-1/4 top-0 h-64 bg-gradient-to-r from-transparent via-white/10 to-transparent blur-3xl"></div>
+    </div>
+
+    <!-- Foreground Gateway Content -->
+    <div id="welcome-gateway-inner" class="relative z-10 min-h-screen max-w-xl mx-auto px-5 py-6 flex flex-col justify-between gap-6">
+      <!-- Rendered dynamically by renderWelcomeGateway() -->
+    </div>
+  </div>
 
   <!-- TOP EDITORIAL ANNOUNCEMENT BAR -->
   <div class="bg-[#111111] text-white text-[11px] tracking-[0.15em] uppercase py-2 px-4 text-center">
@@ -102,6 +158,11 @@
 
         <button type="button" data-action="toggle-lang" class="text-xs font-semibold tracking-wider uppercase px-2.5 py-1 border border-[#E5E5E5] hover:border-[#111111] transition">
           <span id="lang-label">FR / AR</span>
+        </button>
+
+        <button type="button" data-action="open-profile" id="header-profile-btn" class="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase px-2 py-1 border border-[#E5E5E5] hover:border-[#111111] transition max-w-[110px] truncate">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#111111] shrink-0"></span>
+          <span id="header-profile-label" class="truncate">Guest</span>
         </button>
 
         <button type="button" data-action="go-orders" class="flex items-center gap-1.5 text-xs font-medium tracking-wider uppercase hover:opacity-60 transition py-1.5 px-2">
@@ -300,13 +361,16 @@
       PRODUCTS: "noir_studio_products_v7",
       ORDERS: "noir_studio_orders_v1",
       SETTINGS: "noir_studio_settings_v1",
-      CART: "noir_studio_cart_v2"
+      CART: "noir_studio_cart_v2",
+      USER: "noir_studio_user_v1",
+      USERS: "noir_studio_users_v1"
     };
 
     const KEY_TO_FIREBASE_NODE = {
       [KEYS.PRODUCTS]: "noir_studio/products",
       [KEYS.ORDERS]: "noir_studio/orders",
-      [KEYS.SETTINGS]: "noir_studio/settings"
+      [KEYS.SETTINGS]: "noir_studio/settings",
+      [KEYS.USERS]: "noir_studio/users"
     };
 
     let firebaseDb = null;
@@ -1792,8 +1856,19 @@
       products: safeRead(KEYS.PRODUCTS, DEFAULT_PRODUCTS).map(ensureProductPhotos),
       orders: safeRead(KEYS.ORDERS, DEFAULT_ORDERS),
       settings: safeRead(KEYS.SETTINGS, DEFAULT_SETTINGS),
-      cart: safeRead(KEYS.CART, [])
+      cart: safeRead(KEYS.CART, []),
+      authSession: safeRead(KEYS.USER, null),
+      savedUsers: safeRead(KEYS.USERS, []),
+      authTab: "signup" // 'signup' | 'login'
     };
+
+    if (appState.authSession && !appState.authSession.isGuest) {
+      appState.checkoutForm.firstName = appState.authSession.username || "";
+      if (appState.authSession.contact && /^[0-9+\s-]+$/.test(appState.authSession.contact)) {
+        appState.checkoutForm.phone = appState.authSession.contact;
+        appState.phoneLookup = appState.authSession.contact;
+      }
+    }
 
     // Real-time cross-tab sync when App 2 updates stock, products, orders, or settings
     window.addEventListener("storage", (e) => {
@@ -1842,6 +1917,16 @@
           renderCurrentView();
         } else if (val === null) {
           rtdb.ref("noir_studio/settings").set(appState.settings);
+        }
+      });
+
+      rtdb.ref("noir_studio/users").on("value", (snap) => {
+        const val = snap.val();
+        if (Array.isArray(val)) {
+          appState.savedUsers = val;
+          try { window.localStorage.setItem(KEYS.USERS, JSON.stringify(appState.savedUsers)); } catch {}
+        } else if (val === null) {
+          rtdb.ref("noir_studio/users").set(appState.savedUsers || []);
         }
       });
     })();
@@ -2064,6 +2149,255 @@
       document.documentElement.dir = appState.lang === "ar" ? "rtl" : "ltr";
       syncHeaderUI();
       renderCurrentView();
+      if (!appState.authSession) renderWelcomeGateway();
+    }
+
+    function renderWelcomeGateway() {
+      const container = document.getElementById("welcome-gateway-inner");
+      if (!container) return;
+      const isAr = appState.lang === "ar";
+      const isSignup = appState.authTab === "signup";
+      const prodCount = appState.products.length || 25;
+      const supportPhone = (appState.settings && appState.settings.contactPhone) || "0550 12 34 56";
+
+      container.innerHTML = `
+        <!-- Top Row: Monogram + FR/AR Switcher -->
+        <div class="flex items-center justify-between stagger-1">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 border border-white/60 bg-white/10 backdrop-blur-md flex items-center justify-center">
+              <span class="font-serif text-base font-bold tracking-wider text-white">NS</span>
+            </div>
+            <div>
+              <div class="text-xs font-bold tracking-[0.28em] uppercase text-white">NOIR STUDIO</div>
+              <div class="text-[10px] tracking-[0.16em] uppercase text-white/70">${isAr ? "الجزائر • 58 ولاية" : "ALGERIA • 58 WILAYAS"}</div>
+            </div>
+          </div>
+
+          <button type="button" data-action="toggle-lang" class="text-[11px] font-semibold tracking-wider uppercase px-3 py-1.5 border border-white/40 bg-white/10 backdrop-blur-md text-white hover:bg-white hover:text-[#111111] transition">
+            FR / AR
+          </button>
+        </div>
+
+        <!-- Center: Editorial Headline + Interactive Auth Card -->
+        <div class="space-y-5 my-auto py-4">
+          <div class="text-center space-y-2 stagger-2">
+            <p class="text-[10px] tracking-[0.26em] uppercase text-white/75">
+              ${isAr ? "تشكيلة الرجال 2026 • أناقة معمارية" : "MENSWEAR EDITORIAL 2026 • ALGIERS"}
+            </p>
+            <h1 class="text-2xl sm:text-3xl font-light tracking-[0.14em] uppercase text-white">
+              ${isAr ? "مرحباً بك في NOIR STUDIO" : "WELCOME TO NOIR STUDIO"}
+            </h1>
+          </div>
+
+          <div class="bg-white/95 backdrop-blur-md text-[#111111] border border-white/30 p-5 sm:p-6 shadow-2xl space-y-4 stagger-3">
+            <!-- Tabs: Create Account & Log In -->
+            <div class="grid grid-cols-2 border-b border-[#E5E5E5]">
+              <button
+                type="button"
+                data-auth-tab="signup"
+                class="py-2.5 text-xs font-bold uppercase tracking-[0.14em] border-b-2 transition ${
+                  isSignup ? "border-[#111111] text-[#111111]" : "border-transparent text-[#6B7280] hover:text-[#111111]"
+                }"
+              >
+                ${isAr ? "إنشاء حساب" : "Create Account"}
+              </button>
+              <button
+                type="button"
+                data-auth-tab="login"
+                class="py-2.5 text-xs font-bold uppercase tracking-[0.14em] border-b-2 transition ${
+                  !isSignup ? "border-[#111111] text-[#111111]" : "border-transparent text-[#6B7280] hover:text-[#111111]"
+                }"
+              >
+                ${isAr ? "تسجيل الدخول" : "Log In"}
+              </button>
+            </div>
+
+            <form id="gateway-auth-form" class="space-y-3">
+              ${
+                isSignup
+                  ? `
+                    <div>
+                      <label class="block text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">
+                        ${isAr ? "الاسم الكامل / اسم المستخدم *" : "Username / Full Name *"}
+                      </label>
+                      <input id="gw-username" type="text" required placeholder="${isAr ? "مثال: أمين بن علي" : "Ex: Amine Benali"}" class="w-full border border-[#E5E5E5] focus:border-[#111111] px-3 py-2.5 text-xs focus:outline-none bg-white" />
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">
+                        ${isAr ? "البريد الإلكتروني أو رقم الهاتف *" : "Email or Phone Number *"}
+                      </label>
+                      <input id="gw-contact" type="text" required placeholder="0550 12 34 56 / email@mail.com" class="w-full border border-[#E5E5E5] focus:border-[#111111] px-3 py-2.5 text-xs focus:outline-none bg-white" />
+                    </div>
+                  `
+                  : `
+                    <div>
+                      <label class="block text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">
+                        ${isAr ? "اسم المستخدم / البريد أو الهاتف *" : "Username / Email or Phone *"}
+                      </label>
+                      <input id="gw-contact" type="text" required placeholder="0550... / email / username" class="w-full border border-[#E5E5E5] focus:border-[#111111] px-3 py-2.5 text-xs focus:outline-none bg-white" />
+                    </div>
+                  `
+              }
+              <div>
+                <label class="block text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">
+                  ${isAr ? "كلمة المرور *" : "Password *"}
+                </label>
+                <input id="gw-password" type="password" required minlength="4" placeholder="••••••" class="w-full border border-[#E5E5E5] focus:border-[#111111] px-3 py-2.5 text-xs focus:outline-none bg-white" />
+              </div>
+
+              <button type="submit" class="w-full py-3.5 bg-[#111111] text-white text-xs font-bold uppercase tracking-[0.18em] hover:opacity-90 transition">
+                ${isSignup ? (isAr ? "إنشاء حساب" : "Create Account") : (isAr ? "تسجيل الدخول" : "Log In")}
+              </button>
+            </form>
+
+            <div class="relative flex items-center py-1">
+              <div class="flex-1 border-t border-[#E5E5E5]"></div>
+              <span class="px-3 text-[10px] uppercase tracking-widest text-[#6B7280]">${isAr ? "أو" : "OR"}</span>
+              <div class="flex-1 border-t border-[#E5E5E5]"></div>
+            </div>
+
+            <button
+              type="button"
+              data-action="guest-continue"
+              class="w-full py-3 border border-[#111111] bg-white text-[#111111] text-xs font-bold uppercase tracking-[0.16em] hover:bg-[#F5F4F0] transition"
+            >
+              ${isAr ? "المتابعة كضيف" : "Continue as Guest / Continuer en tant qu'invité"}
+            </button>
+          </div>
+
+          <!-- Storefront Highlights Badges -->
+          <div class="grid grid-cols-3 gap-2 text-center stagger-3">
+            <div class="border border-white/25 bg-white/10 backdrop-blur-md px-2 py-2.5">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-white">58 Wilayas</div>
+              <div class="text-[9px] text-white/75 mt-0.5">${isAr ? "توصيل سريع للمنزل والمكتب" : "Stop Desk & Home"}</div>
+            </div>
+            <div class="border border-white/25 bg-white/10 backdrop-blur-md px-2 py-2.5">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-white">${isAr ? "الدفع عند الاستلام" : "Cash on Delivery"}</div>
+              <div class="text-[9px] text-white/75 mt-0.5">${isAr ? "الدفع نقداً عند الوصول" : "Paiement à la livraison"}</div>
+            </div>
+            <div class="border border-white/25 bg-white/10 backdrop-blur-md px-2 py-2.5">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-white">${prodCount} ${isAr ? "قطعة" : "Pieces"}</div>
+              <div class="text-[9px] text-white/75 mt-0.5">${isAr ? "تشكيلة مختارة" : "Curated Menswear"}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom App Info Footer -->
+        <div class="border-t border-white/20 pt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-white/70 stagger-3">
+          <span>NOIR STUDIO • v1.0 • Official Store</span>
+          <span>Support: ${escapeHtml(supportPhone)}</span>
+        </div>
+      `;
+    }
+
+    function syncAuthGatewayVisibility() {
+      const gw = document.getElementById("welcome-gateway");
+      if (!gw) return;
+      if (!appState.authSession) {
+        renderWelcomeGateway();
+        gw.classList.remove("hidden");
+      } else {
+        gw.classList.add("hidden");
+      }
+    }
+
+    function applyUserSession(userObj) {
+      appState.authSession = userObj;
+      safeWrite(KEYS.USER, userObj);
+      if (userObj && !userObj.isGuest) {
+        if (userObj.username && !appState.checkoutForm.firstName) {
+          appState.checkoutForm.firstName = userObj.username;
+        }
+        if (userObj.contact && /^[0-9+\s-]+$/.test(userObj.contact)) {
+          if (!appState.checkoutForm.phone) appState.checkoutForm.phone = userObj.contact;
+          if (!appState.phoneLookup) appState.phoneLookup = userObj.contact;
+        }
+      }
+      syncAuthGatewayVisibility();
+      syncHeaderUI();
+      renderCurrentView();
+    }
+
+    function handleGatewayAuthSubmit() {
+      const contact = (document.getElementById("gw-contact") && document.getElementById("gw-contact").value.trim()) || "";
+      const password = (document.getElementById("gw-password") && document.getElementById("gw-password").value) || "";
+      if (!contact || password.length < 4) {
+        showToast(appState.lang === "ar" ? "يرجى ملء جميع الحقول" : "Please fill in all fields (min 4 chars)", true);
+        return;
+      }
+
+      if (appState.authTab === "signup") {
+        const username = (document.getElementById("gw-username") && document.getElementById("gw-username").value.trim()) || "";
+        if (!username) return;
+        const newUser = {
+          id: "usr-" + Date.now(),
+          username,
+          contact,
+          password,
+          isGuest: false,
+          createdAt: new Date().toISOString()
+        };
+        const users = Array.isArray(appState.savedUsers) ? [...appState.savedUsers] : [];
+        const existingIdx = users.findIndex((u) => String(u.contact).toLowerCase() === contact.toLowerCase());
+        if (existingIdx !== -1) users[existingIdx] = newUser;
+        else users.push(newUser);
+        appState.savedUsers = users;
+        safeWrite(KEYS.USERS, users);
+        applyUserSession(newUser);
+        showToast(appState.lang === "ar" ? `مرحباً ${username} !` : `Bienvenue ${username} !`);
+      } else {
+        const users = Array.isArray(appState.savedUsers) ? appState.savedUsers : [];
+        const q = contact.toLowerCase();
+        const found = users.find(
+          (u) =>
+            (String(u.contact || "").toLowerCase() === q || String(u.username || "").toLowerCase() === q) &&
+            u.password === password
+        );
+        if (!found) {
+          showToast(appState.lang === "ar" ? "بيانات الدخول غير صحيحة" : "Identifiant ou mot de passe incorrect", true);
+          return;
+        }
+        applyUserSession(found);
+        showToast(appState.lang === "ar" ? `مرحباً بعودتك ${found.username}` : `Bon retour ${found.username} !`);
+      }
+    }
+
+    function continueAsGuest() {
+      applyUserSession({ username: "Guest", contact: "", isGuest: true });
+    }
+
+    function openProfileModal() {
+      const u = appState.authSession || { username: "Guest", isGuest: true };
+      const isAr = appState.lang === "ar";
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-[#E5E5E5] pb-3">
+            <h3 class="text-xs sm:text-sm font-bold uppercase tracking-widest">${isAr ? "الحساب والملف الشخصي" : "ACCOUNT & PROFILE"}</h3>
+            <button type="button" data-action="close-modal" aria-label="Close" class="w-8 h-8 border border-[#E5E5E5] flex items-center justify-center text-sm hover:border-[#111111] transition">✕</button>
+          </div>
+
+          <div class="p-4 bg-[#FAFAFA] border border-[#E5E5E5] space-y-1.5 text-xs">
+            <div class="font-bold text-sm text-[#111111]">${escapeHtml(u.isGuest ? (isAr ? "زائر (ضيف)" : "Guest Session") : u.username)}</div>
+            ${u.contact ? `<div class="text-[#6B7280]">${escapeHtml(u.contact)}</div>` : `<div class="text-[#6B7280]">${isAr ? "تصفح بدون حساب" : "Browsing without an account"}</div>`}
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" data-action="modal-go-orders" class="py-3 bg-[#111111] text-white text-xs font-bold uppercase tracking-wider">
+              ${t("myOrdersLink")}
+            </button>
+            <button type="button" data-action="sign-out-gateway" class="py-3 border border-[#111111] text-xs font-bold uppercase tracking-wider hover:bg-[#F5F4F0]">
+              ${u.isGuest ? (isAr ? "تسجيل الدخول / حساب" : "Sign In / Create Account") : (isAr ? "تبديل الحساب" : "Switch Account / Log Out")}
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function signOutToGateway() {
+      closeModal();
+      appState.authSession = null;
+      try { window.localStorage.removeItem(KEYS.USER); } catch {}
+      syncAuthGatewayVisibility();
     }
 
     function isRunningInsideApp() {
@@ -2165,6 +2499,12 @@
       const bagTotal = appState.cart.reduce((s, i) => s + i.qty, 0);
       document.getElementById("bag-count-badge").textContent = bagTotal;
       document.getElementById("cart-drawer-title").textContent = `Cart (${bagTotal})`;
+
+      const profLbl = document.getElementById("header-profile-label");
+      if (profLbl) {
+        const u = appState.authSession;
+        profLbl.textContent = u && !u.isGuest ? u.username : (appState.lang === "ar" ? "ضيف" : "Guest");
+      }
 
       const dot = document.getElementById("orders-indicator-dot");
       if (appState.orders.length > 0) dot.classList.remove("hidden");
@@ -3565,6 +3905,14 @@
         return;
       }
 
+      // Auth gateway tab switch
+      const authTabBtn = e.target.closest("[data-auth-tab]");
+      if (authTabBtn) {
+        appState.authTab = authTabBtn.getAttribute("data-auth-tab");
+        renderWelcomeGateway();
+        return;
+      }
+
       // Named actions
       const actionEl = e.target.closest("[data-action]");
       if (actionEl) {
@@ -3606,6 +3954,9 @@
           document.getElementById("clear-search-btn").classList.add("hidden");
           renderCurrentView();
         } else if (action === "open-size-guide") openSizeGuideModal();
+        else if (action === "open-profile") openProfileModal();
+        else if (action === "guest-continue") continueAsGuest();
+        else if (action === "sign-out-gateway") signOutToGateway();
         else if (action === "download-app") {
           toggleNavDrawer(false);
           setTimeout(() => openApkInstallGuideModal(), 150);
@@ -3688,10 +4039,14 @@
       if (e.target.id === "modal-checkout-form") {
         e.preventDefault();
         handleCheckoutModalSubmit();
+      } else if (e.target.id === "gateway-auth-form") {
+        e.preventDefault();
+        handleGatewayAuthSubmit();
       }
     });
 
     window.addEventListener("DOMContentLoaded", () => {
+      syncAuthGatewayVisibility();
       syncHeaderUI();
       renderCurrentView();
     });

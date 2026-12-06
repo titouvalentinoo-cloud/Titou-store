@@ -32,6 +32,8 @@ jobs:
 
       - name: Build App 1 Storefront Debug APK
         working-directory: mobile-app1/android
+        env:
+          BUILD_NUMBER: ${{ github.run_number + 10 }}
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -44,6 +46,8 @@ jobs:
 
       - name: Build App 2 Admin Debug APK
         working-directory: mobile-app2/android
+        env:
+          BUILD_NUMBER: ${{ github.run_number + 10 }}
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
