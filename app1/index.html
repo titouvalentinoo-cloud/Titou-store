@@ -83,8 +83,23 @@
         NOIR STUDIO
       </button>
 
-      <!-- Right: FR/AR Switcher Pill, My Orders Link, Shopping Bag Icon -->
-      <div class="flex items-center gap-2 sm:gap-4">
+      <!-- Right: Download App, FR/AR Switcher Pill, My Orders Link, Shopping Bag Icon -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <a
+          id="header-download-app-btn"
+          href="../downloads/noir-studio.apk"
+          download="NOIR-STUDIO.apk"
+          data-action="download-app"
+          class="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase px-2 sm:px-2.5 py-1 border border-[#111111] text-[#111111] hover:bg-[#111111] hover:text-white transition whitespace-nowrap"
+        >
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <rect x="6" y="2" width="12" height="20" rx="2" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v7m0 0l-3-3m3 3l3-3M10 18h4" />
+          </svg>
+          <span class="hidden sm:inline" data-i18n="downloadAppBtn">Télécharger l'App</span>
+          <span class="sm:hidden" data-i18n="downloadAppShort">App</span>
+        </a>
+
         <button type="button" data-action="toggle-lang" class="text-xs font-semibold tracking-wider uppercase px-2.5 py-1 border border-[#E5E5E5] hover:border-[#111111] transition">
           <span id="lang-label">FR / AR</span>
         </button>
@@ -212,7 +227,23 @@
       </div>
     </div>
 
-    <!-- Bottom DZD Currency Badge -->
+    <!-- Bottom Download APK Button & DZD Currency Badge -->
+    <div id="drawer-download-app-wrap" class="px-6 pb-4">
+      <a
+        id="drawer-download-app-btn"
+        href="../downloads/noir-studio.apk"
+        download="NOIR-STUDIO.apk"
+        data-action="download-app"
+        class="w-full py-2.5 px-3 border border-[#111111] bg-[#111111] text-white text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 hover:opacity-85 transition"
+      >
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+          <rect x="6" y="2" width="12" height="20" rx="2" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v7m0 0l-3-3m3 3l3-3" />
+        </svg>
+        <span data-i18n="downloadApkDrawerBtn">Télécharger l'App Android (APK)</span>
+      </a>
+    </div>
+
     <div class="px-6 py-4 border-t border-[#E5E5E5] flex items-center justify-between text-xs text-[#111111]">
       <div class="flex items-center gap-2 font-medium">
         <span class="inline-flex items-center justify-center w-5 h-3.5 border border-[#E5E5E5] text-[9px] font-bold bg-[#F5F4F0]">DZ</span>
@@ -1879,7 +1910,10 @@
         myOrdersDesc: "Track your orders and click « I RECEIVED MY ORDER » once your parcel arrives.",
         phoneSearchPlaceholder: "Filter by phone number (e.g. 0550...)",
         iReceivedBtn: "I RECEIVED MY ORDER",
-        receivedDoneBadge: "Received by Buyer ✓"
+        receivedDoneBadge: "Received by Buyer ✓",
+        downloadAppBtn: "Télécharger l'App",
+        downloadAppShort: "App",
+        downloadApkDrawerBtn: "Download Android App (APK)"
       },
       ar: {
         topBanner: "توصيل مجاني للطلبات فوق 12,000 دج • توصيل 1–3 أيام إلى 58 ولاية",
@@ -1941,7 +1975,10 @@
         myOrdersDesc: "تتبع طلباتك واضغط على « لقد استلمت طلبي » فور وصول الطرد.",
         phoneSearchPlaceholder: "ابحث برقم الهاتف (مثال: 0550...)",
         iReceivedBtn: "لقد استلمت طلبي",
-        receivedDoneBadge: "تم الاستلام من طرف المشتري ✓"
+        receivedDoneBadge: "تم الاستلام من طرف المشتري ✓",
+        downloadAppBtn: "تحميل التطبيق",
+        downloadAppShort: "التطبيق",
+        downloadApkDrawerBtn: "تحميل تطبيق أندرويد (APK)"
       }
     };
 
@@ -2029,6 +2066,78 @@
       renderCurrentView();
     }
 
+    function isRunningInsideApp() {
+      if (typeof window.Capacitor !== "undefined") return true;
+      if (window.location.protocol === "capacitor:" || window.location.protocol === "file:") return true;
+      if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
+      if (window.navigator && window.navigator.standalone === true) return true;
+      return false;
+    }
+
+    function getAppDownloadUrl() {
+      const configured = appState.settings && appState.settings.appDownloadUrl;
+      if (configured && String(configured).trim()) return String(configured).trim();
+      return "../downloads/noir-studio.apk";
+    }
+
+    function openApkInstallGuideModal() {
+      const apkUrl = getAppDownloadUrl();
+      const fallbackUrl = "https://titouvalentinoo-cloud.github.io/Titou-store/downloads/noir-studio.apk";
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-[#E5E5E5] pb-3">
+            <h3 class="text-xs sm:text-sm font-bold uppercase tracking-widest">
+              ${appState.lang === "ar" ? "تثبيت تطبيق أندرويد" : "INSTALLATION DE L'APP ANDROID"}
+            </h3>
+            <button type="button" data-action="close-modal" aria-label="Close" class="w-8 h-8 border border-[#E5E5E5] flex items-center justify-center text-sm hover:border-[#111111] transition">✕</button>
+          </div>
+
+          <p class="text-xs text-[#6B7280] leading-relaxed">
+            ${
+              appState.lang === "ar"
+                ? "بدأ تحميل ملف التطبيق (NOIR-STUDIO.apk). اتبع الخطوتين التاليتين للتثبيت:"
+                : "Le téléchargement de NOIR-STUDIO.apk a commencé. Suivez ces 2 étapes simples :"
+            }
+          </p>
+
+          <div class="space-y-2.5 text-xs">
+            <div class="p-3.5 bg-[#FAFAFA] border border-[#E5E5E5] flex items-start gap-3">
+              <span class="w-6 h-6 bg-[#111111] text-white font-bold flex items-center justify-center shrink-0">1</span>
+              <div>
+                <div class="font-semibold text-[#111111]">
+                  ${appState.lang === "ar" ? "افتح ملف NOIR-STUDIO.apk الذي تم تحميله" : "Ouvrez le fichier téléchargé NOIR-STUDIO.apk"}
+                </div>
+                <div class="text-[11px] text-[#6B7280] mt-0.5">
+                  ${appState.lang === "ar" ? "من شريط الإشعارات أو مجلد التنزيلات" : "Depuis votre barre de notifications ou dossier Téléchargements"}
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3.5 bg-[#FAFAFA] border border-[#E5E5E5] flex items-start gap-3">
+              <span class="w-6 h-6 bg-[#111111] text-white font-bold flex items-center justify-center shrink-0">2</span>
+              <div>
+                <div class="font-semibold text-[#111111]">
+                  ${appState.lang === "ar" ? "اضغط على تثبيت (Install)" : "Appuyez sur Installer"}
+                </div>
+                <div class="text-[11px] text-[#6B7280] mt-0.5">
+                  ${appState.lang === "ar" ? "اسمح بالتثبيت من هذا المصدر إذا طُلب منك" : "Autorisez l'installation depuis cette source si demandé"}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            <a href="${escapeHtml(apkUrl === "../downloads/noir-studio.apk" ? fallbackUrl : apkUrl)}" download="NOIR-STUDIO.apk" class="py-2.5 border border-[#111111] text-center text-[11px] font-semibold uppercase tracking-wider hover:bg-[#F5F4F0] transition">
+              ${appState.lang === "ar" ? "إعادة التحميل" : "Relancer le téléchargement"}
+            </a>
+            <button type="button" data-action="close-modal" class="py-2.5 bg-[#111111] text-white text-[11px] font-bold uppercase tracking-widest hover:opacity-90 transition">
+              OK
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
     function syncHeaderUI() {
       document.querySelectorAll("[data-i18n]").forEach((el) => {
         el.textContent = t(el.getAttribute("data-i18n"));
@@ -2036,6 +2145,22 @@
       document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
         el.placeholder = t(el.getAttribute("data-i18n-placeholder"));
       });
+
+      const insideApp = isRunningInsideApp();
+      const apkUrl = getAppDownloadUrl();
+      const hdrDl = document.getElementById("header-download-app-btn");
+      const drwWrap = document.getElementById("drawer-download-app-wrap");
+      const drwDl = document.getElementById("drawer-download-app-btn");
+      if (hdrDl) {
+        hdrDl.href = apkUrl;
+        if (insideApp) hdrDl.classList.add("hidden");
+        else hdrDl.classList.remove("hidden");
+      }
+      if (drwWrap && drwDl) {
+        drwDl.href = apkUrl;
+        if (insideApp) drwWrap.classList.add("hidden");
+        else drwWrap.classList.remove("hidden");
+      }
 
       const bagTotal = appState.cart.reduce((s, i) => s + i.qty, 0);
       document.getElementById("bag-count-badge").textContent = bagTotal;
@@ -3481,6 +3606,10 @@
           document.getElementById("clear-search-btn").classList.add("hidden");
           renderCurrentView();
         } else if (action === "open-size-guide") openSizeGuideModal();
+        else if (action === "download-app") {
+          toggleNavDrawer(false);
+          setTimeout(() => openApkInstallGuideModal(), 150);
+        }
         else if (action === "open-cart-checkout") {
           toggleCartDrawer(false);
           openCheckoutModal("cart");
