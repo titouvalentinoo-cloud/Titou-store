@@ -1,4 +1,4 @@
-name: Build NOIR STUDIO Android APKs
+name: Build BLACK CODE Android APKs
 
 on:
   push:
@@ -33,7 +33,7 @@ jobs:
       - name: Build App 1 Storefront Debug APK
         working-directory: mobile-app1/android
         env:
-          BUILD_NUMBER: ${{ github.run_number }}
+          BUILD_NUMBER: ${{ github.run_number + 10 }}
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -47,19 +47,19 @@ jobs:
       - name: Build App 2 Admin Debug APK
         working-directory: mobile-app2/android
         env:
-          BUILD_NUMBER: ${{ github.run_number }}
+          BUILD_NUMBER: ${{ github.run_number + 10 }}
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload App 1 Storefront APK
+      - name: Upload BLACK CODE Storefront APK
         uses: actions/upload-artifact@v4
         with:
-          name: app1-storefront-debug.apk
+          name: black-code-storefront.apk
           path: mobile-app1/android/app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Upload App 2 Admin APK
+      - name: Upload BLACK CODE Admin APK
         uses: actions/upload-artifact@v4
         with:
-          name: app2-admin-debug.apk
+          name: black-code-admin.apk
           path: mobile-app2/android/app/build/outputs/apk/debug/app-debug.apk
