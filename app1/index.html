@@ -135,8 +135,7 @@
     .hero-section {
       position: relative;
       width: 100%;
-      aspect-ratio: 16 / 6.6;
-      min-height: 520px;
+      min-height: 540px;
       max-height: 680px;
       overflow: hidden;
       display: flex;
@@ -144,30 +143,37 @@
       background-color: #EAE7E0;
       border-bottom: 1px solid #E5E5E5;
     }
-    .hero-bg-img {
+    .hero-media {
       position: absolute;
-      inset: 0;
+      top: 0;
+      bottom: 0;
+      left: 34%;
+      width: 66%;
+      z-index: 1;
+      overflow: hidden;
+    }
+    .hero-bg-img {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: 64% 14%;
+      object-position: 45% 14%;
       display: block;
-      z-index: 1;
     }
     .hero-fade-overlay {
       position: absolute;
       inset: 0;
       z-index: 2;
       pointer-events: none;
-      background: linear-gradient(90deg, rgba(234, 231, 224, 0.96) 0%, rgba(234, 231, 224, 0.92) 28%, rgba(234, 231, 224, 0.55) 40%, rgba(234, 231, 224, 0) 50%);
+      background: linear-gradient(90deg, #EAE7E0 0%, rgba(234, 231, 224, 0.82) 8%, rgba(234, 231, 224, 0.35) 18%, rgba(234, 231, 224, 0) 26%);
     }
     .hero-content {
-      position: relative;
+      position: absolute;
+      left: 39%;
+      transform: translateX(-50%);
       z-index: 3;
       background: transparent !important;
       width: 44%;
       max-width: 520px;
-      margin-left: 11%;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -175,27 +181,28 @@
     }
     @media (max-width: 768px) {
       .hero-section {
-        flex-direction: column;
-        aspect-ratio: auto;
-        min-height: auto;
+        min-height: 460px;
         max-height: none;
+        height: auto;
+      }
+      .hero-media {
+        left: 0;
+        width: 100%;
+      }
+      .hero-bg-img {
+        object-position: 64% 14%;
       }
       .hero-fade-overlay {
-        display: none;
+        background: rgba(234, 231, 224, 0.82);
       }
       .hero-content {
+        position: relative;
+        left: auto;
+        transform: none;
         width: 90%;
         max-width: 90%;
         margin: 0 auto;
-        padding: 36px 16px 28px 16px;
-      }
-      .hero-bg-img {
-        position: relative;
-        inset: auto;
-        width: 100%;
-        height: 380px;
-        object-fit: cover;
-        object-position: 64% 14%;
+        padding: 36px 16px;
       }
     }
   </style>
@@ -3271,14 +3278,16 @@
       ];
       return `
         <div class="animate-view">
-          <!-- Full-Width Editorial Lookbook Hero Banner with Window-Zone Fade -->
+          <!-- Right-Framed Editorial Lookbook Hero Banner with Window-Zone Fade -->
           <section class="hero-section">
-            <img
-              src="${HERO_CAMPAIGN_IMAGE}"
-              alt="BLACK CODE Menswear Campaign"
-              class="hero-bg-img"
-            />
-            <div class="hero-fade-overlay" aria-hidden="true"></div>
+            <div class="hero-media">
+              <img
+                src="${HERO_CAMPAIGN_IMAGE}"
+                alt="BLACK CODE Menswear Campaign"
+                class="hero-bg-img"
+              />
+              <div class="hero-fade-overlay" aria-hidden="true"></div>
+            </div>
             <div class="hero-content">
               <span class="inline-block uppercase" style="font-size: 13px; font-weight: 700; letter-spacing: 0.22em; color: #1C1C1C; margin-bottom: 14px;">
                 ${t("heroKicker")}
