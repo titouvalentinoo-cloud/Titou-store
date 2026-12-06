@@ -106,15 +106,17 @@
       </div>
     </div>
 
-    <!-- COTTON ON INSPIRED ROUNDED PILL SEARCH BAR -->
+    <!-- COTTON ON INSPIRED ROUNDED PILL SEARCH BAR (Triggers Spotlight Overlay) -->
     <div class="border-t border-[#E5E5E5] bg-white px-4 py-2.5">
       <div class="max-w-2xl mx-auto relative flex items-center">
         <input
           id="store-search-input"
           type="text"
+          readonly
           placeholder="What are you looking for?"
           data-i18n-placeholder="searchPlaceholder"
-          class="w-full border border-[#111111] rounded-full py-2 ps-5 pe-12 text-xs sm:text-sm text-[#111111] placeholder-[#6B7280] focus:outline-none"
+          data-action="open-spotlight"
+          class="w-full border border-[#111111] rounded-full py-2 ps-5 pe-12 text-xs sm:text-sm text-[#111111] placeholder-[#6B7280] focus:outline-none cursor-pointer bg-white"
         />
         <button type="button" id="clear-search-btn" data-action="clear-search" class="hidden absolute end-11 text-xs text-[#6B7280] hover:text-[#111111] px-2">✕</button>
         <span class="absolute end-1.5 w-7 h-7 rounded-full bg-[#111111] text-white flex items-center justify-center pointer-events-none">
@@ -126,6 +128,46 @@
       </div>
     </div>
   </header>
+
+  <!-- BLURRED SPOTLIGHT SEARCH OVERLAY WITH LIVE DROPDOWN RESULTS -->
+  <div
+    id="search-spotlight-overlay"
+    class="fixed inset-0 z-50 hidden items-start justify-center pt-14 sm:pt-20 px-4"
+    style="backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); background: rgba(17, 17, 17, 0.35);"
+  >
+    <div id="search-spotlight-card" class="w-full max-w-2xl bg-white border border-[#E5E5E5] shadow-2xl overflow-hidden animate-view">
+      <div class="p-3 sm:p-4 border-b border-[#E5E5E5] flex items-center gap-2.5">
+        <svg class="w-4 h-4 stroke-[#6B7280] shrink-0" fill="none" stroke-width="1.8" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="7" />
+          <path stroke-linecap="round" d="M20 20l-3.8-3.8" />
+        </svg>
+        <input
+          id="spotlight-search-input"
+          type="text"
+          placeholder="What are you looking for?"
+          data-i18n-placeholder="searchPlaceholder"
+          class="flex-1 text-xs sm:text-sm text-[#111111] placeholder-[#6B7280] focus:outline-none bg-transparent"
+        />
+        <button
+          type="button"
+          id="spotlight-clear-btn"
+          data-action="clear-spotlight"
+          class="hidden text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] hover:text-[#111111] px-2 py-1 border border-[#E5E5E5]"
+        >
+          Clear
+        </button>
+        <button
+          type="button"
+          data-action="close-spotlight"
+          aria-label="Close Search"
+          class="w-8 h-8 border border-[#E5E5E5] flex items-center justify-center text-sm text-[#111111] hover:border-[#111111] transition shrink-0"
+        >
+          ✕
+        </button>
+      </div>
+      <div id="spotlight-results-dropdown" class="max-h-[62vh] overflow-y-auto divide-y divide-[#E5E5E5]"></div>
+    </div>
+  </div>
 
   <!-- FULL-HEIGHT SLIDE-OUT LEFT NAVIGATION DRAWER -->
   <div id="nav-drawer-backdrop" data-action="close-nav" class="fixed inset-0 bg-black/40 z-50 hidden transition-opacity"></div>
@@ -389,7 +431,7 @@
         {
             "id": "oversized-tee",
             "titleFr": "Oversized Heavyweight Tee ? Black",
-            "titleAr": "?????? ??? ???? ???? ????? ????? ? ????",
+            "titleAr": "تيشيرت قطن ثقيل بقصة عصرية واسعة — أسود",
             "category": "Tops",
             "gender": "Men",
             "tag": "BESTSELLER",
@@ -405,7 +447,7 @@
             "colors": [
                 {
                     "nameFr": "Jet Black",
-                    "nameAr": "???? ????",
+                    "nameAr": "أسود فاحم",
                     "hex": "#141414",
                     "image": "../images/oversized-tee.jpg"
                 }
@@ -425,14 +467,14 @@
                 "Jet Black|XL": 3
             },
             "descFr": "Coton peign? 260 GSM ultra-doux avec col c?tel? ?pais et coupe boxy contemporaine.",
-            "descAr": "??? ???? ???? 260 ???? ???? ?????? ?? ???? ????? ????? ???? ?????.",
+            "descAr": "قطن فاخر بوزن 260 غرام ناعم الملمس مع ياقة مضلعة سميكة وقصة مريحة.",
             "detailsFr": "? 100% Coton biologique ?pais 260 GSM\n? Lavage en machine ? froid\n? Coupe boxy ?paules tombantes",
-            "detailsAr": "? 100% ??? ???? ???? 260 ????\n? ???? ???? ?? ???????\n? ??? ????? ?????? ??????"
+            "detailsAr": "• 100% قطن عضوي سميك 260 غرام\n• غسيل بارد في الغسالة\n• قصة واسعة بأكتاف منسدلة"
         },
         {
             "id": "cable-sweater",
             "titleFr": "Cable-Knit Crewneck Sweater ? Cream",
-            "titleAr": "???? ????? ?????? ? ?????",
+            "titleAr": "كنزة صوفية مجدولة — كريمي",
             "category": "Knitwear",
             "gender": "Men",
             "tag": "NEW",
@@ -448,7 +490,7 @@
             "colors": [
                 {
                     "nameFr": "Cream",
-                    "nameAr": "?????",
+                    "nameAr": "كريمي",
                     "hex": "#EDE6D8",
                     "image": "../images/cable-sweater.jpg"
                 }
@@ -468,14 +510,14 @@
                 "Cream|XL": 2
             },
             "descFr": "Tricot torsad? toucher cachemire, col rond c?tel? et coupe d?contract?e intemporelle.",
-            "descAr": "????? ?????? ????? ??????? ?????? ?? ???? ?????? ???? ????? ?????.",
+            "descAr": "حياكة مجدولة بملمس الكشمير الناعم مع ياقة دائرية وقصة أنيقة خالدة.",
             "detailsFr": "? M?lange coton & viscose toucher cachemire\n? Lavage d?licat ? froid\n? Finitions bord-c?te",
-            "detailsAr": "? ???? ????? ????????? ????? ???????\n? ???? ???? ???? ????\n? ???? ????? ?????"
+            "detailsAr": "• مزيج القطن والفيسكوز بملمس الكشمير\n• غسيل لطيف بماء بارد\n• حواف مضلعة متقنة"
         },
         {
             "id": "pleated-trousers",
             "titleFr": "Tailored Pleated Wide Trousers ? Slate",
-            "titleAr": "????? ???? ????? ???????? ? ????? ???????",
+            "titleAr": "بنطال واسع بطيات كلاسيكية — رمادي أردوازي",
             "category": "Bottoms",
             "gender": "Men",
             "tag": "NEW",
@@ -493,13 +535,13 @@
             "colors": [
                 {
                     "nameFr": "Slate",
-                    "nameAr": "????? ???????",
+                    "nameAr": "رمادي أردوازي",
                     "hex": "#4A4E54",
                     "image": "../images/trousers-slate.jpg"
                 },
                 {
                     "nameFr": "Tapered Slate",
-                    "nameAr": "??????? ?????",
+                    "nameAr": "أردوازي مزموم",
                     "hex": "#2E3033",
                     "image": "../images/tapered-trousers.jpg"
                 }
@@ -529,14 +571,14 @@
                 "Tapered Slate|XL": 1
             },
             "descFr": "Pantalon fluide ? plis marqu?s, silhouette allong?e et finitions tailleur impeccables.",
-            "descAr": "????? ??????? ????? ?????? ?????? ????? ????????? ??????? ???????.",
+            "descAr": "بنطال انسيابي بطيات أمامية أنيقة، مثالي للإطلالات اليومية الراقية.",
             "detailsFr": "? Tissu serg? fluide anti-froissement\n? Taille haute structur?e\n? Poches lat?rales discr?tes",
-            "detailsAr": "? ???? ??????? ????? ??????\n? ??? ????? ?????? ????\n? ???? ?????? ?????"
+            "detailsAr": "• قماش انسيابي مقاوم للتجعد\n• خصر مرتفع بتفصيل متقن\n• جيوب جانبية أنيقة"
         },
         {
             "id": "wool-overshirt",
             "titleFr": "Structured Wool Overshirt Jacket ? Olive",
-            "titleAr": "????? ???? ???? ???????? ? ????",
+            "titleAr": "جاكيت قميص صوفي مينيمالي — زيتي",
             "category": "Jackets",
             "gender": "Men",
             "tag": "NEW",
@@ -552,7 +594,7 @@
             "colors": [
                 {
                     "nameFr": "Olive",
-                    "nameAr": "????",
+                    "nameAr": "زيتي",
                     "hex": "#4B5343",
                     "image": "../images/wool-overshirt.jpg"
                 }
@@ -572,14 +614,14 @@
                 "Olive|XL": 2
             },
             "descFr": "Surchemise structur?e en m?lange de laine avec poches plaqu?es minimalistes.",
-            "descAr": "????? ???? ???? ?? ???? ????? ?? ???? ?????? ?????? ????.",
+            "descAr": "جاكيت قميص فاخر من مزيج الصوف مع جيوب أمامية بتصميم عصري.",
             "detailsFr": "? 60% Laine, 40% Coton structur?\n? Boutons mats ton sur ton\n? Coupe droite superposable",
-            "detailsAr": "? 60% ???? 40% ???\n? ????? ????? ???? ??????\n? ??? ??????? ?????"
+            "detailsAr": "• 60% صوف، 40% قطن\n• أزرار مطفية بلون متناسق\n• قصة مستقيمة أنيقة"
         },
         {
             "id": "boxy-hoodie",
             "titleFr": "Boxy Studio Pullover Hoodie ? Charcoal",
-            "titleAr": "???? ????????? ?????? ? ????? ????",
+            "titleAr": "هودي ألترافليس ستوديو — رمادي فحمي",
             "category": "Hoodies & Sweatshirts",
             "gender": "Men",
             "tag": "BESTSELLER",
@@ -595,7 +637,7 @@
             "colors": [
                 {
                     "nameFr": "Charcoal",
-                    "nameAr": "????? ????",
+                    "nameAr": "رمادي فحمي",
                     "hex": "#2E3033",
                     "image": "../images/boxy-hoodie.jpg"
                 }
@@ -615,14 +657,14 @@
                 "Charcoal|XL": 2
             },
             "descFr": "Molleton bross? haute densit? 380 GSM pour un drap? structur? et un confort absolu.",
-            "descAr": "??? ???? ???? ???? ??????? 380 ???? ????? ????? ???????? ???? ??????.",
+            "descAr": "صوف قطني ناعم عالي الكثافة 380 غرام يمنحك الدفء والأناقة طوال الموسم.",
             "detailsFr": "? Molleton gratt? 380 GSM\n? Capuche doubl?e sans cordon\n? Poche kangourou minimaliste",
-            "detailsAr": "? ???? ???? ???? 380 ????\n? ???? ?????? ?????? ????\n? ??? ????? ????"
+            "detailsAr": "• قماش صوفي مبطن 380 غرام\n• قبعة مزدوجة بتصميم عصري\n• جيب أمامي مخفي"
         },
         {
             "id": "ribbed-knit-set",
             "titleFr": "Ribbed Lounge Knit Set ? Ivory",
-            "titleAr": "??? ????? ???? ????????? ? ????",
+            "titleAr": "طقم محبوك مضلع للاسترخاء — عاجي",
             "category": "Knitwear",
             "gender": "Men",
             "tag": "BESTSELLER",
@@ -638,7 +680,7 @@
             "colors": [
                 {
                     "nameFr": "Ivory",
-                    "nameAr": "????",
+                    "nameAr": "عاجي",
                     "hex": "#F4EFE6",
                     "image": "../images/ribbed-knit-set.jpg"
                 }
@@ -658,14 +700,14 @@
                 "Ivory|XL": 2
             },
             "descFr": "Ensemble deux pi?ces en maille c?tel?e ultra-douce pour une silhouette fluide et raffin?e.",
-            "descAr": "??? ?? ?????? ?? ?????? ??????? ?????? ???? ??????? ??????? ????? ??????.",
+            "descAr": "طقم من قطعتين من القماش المحبوك المضلع فائق النعومة لإطلالة مريحة وراقية.",
             "detailsFr": "? Maille c?tel?e respirante\n? Taille ?lastiqu?e souple\n? Lavage d?licat ? froid",
-            "detailsAr": "? ???? ????? ???? ????\n? ??? ????? ????\n? ???? ???? ???? ????"
+            "detailsAr": "• قماش محبوك مضلع ناعم\n• خصر مطاطي مريح\n• غسيل لطيف بماء بارد"
         },
         {
             "id": "waffle-longsleeve",
             "titleFr": "Heavyweight Waffle Long-Sleeve ? Charcoal",
-            "titleAr": "?????? ?????? ????? ???? ???? ? ????",
+            "titleAr": "تيشيرت بأكمام طويلة نسيج وافل — فحمي",
             "category": "Tops",
             "gender": "Men",
             "tag": "BESTSELLER",
@@ -681,7 +723,7 @@
             "colors": [
                 {
                     "nameFr": "Charcoal",
-                    "nameAr": "????",
+                    "nameAr": "فحمي",
                     "hex": "#2E3033",
                     "image": "../images/waffle-longsleeve.jpg"
                 }
@@ -701,14 +743,14 @@
                 "Charcoal|XL": 3
             },
             "descFr": "Maille gaufr?e thermique 310 GSM, id?ale seule ou en superposition.",
-            "descAr": "???? ???? ????? ???? 310 ???? ????? ???????? ??????.",
+            "descAr": "نسيج وافل حراري ثقيل 310 غرام مثالي للارتداء اليومي.",
             "detailsFr": "? 100% Coton gaufr? 310 GSM\n? Poignets c?tel?s\n? Coupe d?contract?e",
-            "detailsAr": "? 100% ??? ???? 310 ????\n? ????? ????? ?????\n? ??? ?????"
+            "detailsAr": "• 100% قطن وافل 310 غرام\n• أكمام بحواف مضلعة\n• قصة مريحة"
         },
         {
             "id": "zip-hoodie-cream",
             "titleFr": "Heavyweight Full-Zip Hoodie ? Off-White Cream",
-            "titleAr": "???? ????? ???? ? ????? ????",
+            "titleAr": "هودي بسحاب كامل — كريمي فاتح",
             "category": "Hoodies & Sweatshirts",
             "gender": "Men",
             "tag": "NEW",
@@ -724,7 +766,7 @@
             "colors": [
                 {
                     "nameFr": "Off-White Cream",
-                    "nameAr": "????? ????",
+                    "nameAr": "كريمي فاتح",
                     "hex": "#F2EFE9",
                     "image": "../images/zip-hoodie-cream.jpg"
                 }
@@ -744,14 +786,14 @@
                 "Off-White Cream|XL": 2
             },
             "descFr": "Sweat ? capuche zipp? ?pais 400 GSM en molleton bross? double ?paisseur.",
-            "descAr": "???? ????? ???? ?? ????? ?????? 400 ???? ???? ?????.",
+            "descAr": "هودي بسحاب كامل من القطن الثقيل 400 غرام بقصة مريحة.",
             "detailsFr": "? Molleton 400 GSM\n? Zip m?tal bross?\n? Coupe boxy",
-            "detailsAr": "? ??? 400 ????\n? ???? ????? ????\n? ??? ?????"
+            "detailsAr": "• قطن 400 غرام\n• سحاب معدني متين\n• قصة واسعة"
         },
         {
             "id": "washed-hoodie-green",
             "titleFr": "Washed Vintage Pullover Hoodie ? Forest Green",
-            "titleAr": "???? ????? ?????? ? ???? ????",
+            "titleAr": "هودي مغسول فينتاج — أخضر غابي",
             "category": "Hoodies & Sweatshirts",
             "gender": "Men",
             "tag": "NEW",
@@ -767,7 +809,7 @@
             "colors": [
                 {
                     "nameFr": "Forest Green",
-                    "nameAr": "???? ????",
+                    "nameAr": "أخضر غابي",
                     "hex": "#2D4F3E",
                     "image": "../images/washed-hoodie-green.jpg"
                 }
@@ -787,14 +829,14 @@
                 "Forest Green|XL": 2
             },
             "descFr": "Hoodie d?lav? aux enzymes pour un toucher doux et une patine vintage subtile.",
-            "descAr": "???? ????? ?????????? ????? ???? ??????? ?????? ?????.",
+            "descAr": "هودي مغسول بالإنزيمات لملمس ناعم وإطلالة فينتاج أنيقة.",
             "detailsFr": "? Coton lourd 390 GSM d?lav?\n? Capuche doubl?e\n? Finitions bord-c?te",
-            "detailsAr": "? ??? ???? 390 ????\n? ???? ?????\n? ???? ?????"
+            "detailsAr": "• قطن ثقيل 390 غرام\n• قبعة مبطنة\n• حواف مضلعة"
         },
         {
             "id": "cropped-zip-hoodie-black",
             "titleFr": "Cropped Double-Zip Hoodie ? Jet Black",
-            "titleAr": "???? ???? ????? ????? ? ???? ????",
+            "titleAr": "هودي قصير بسحاب مزدوج — أسود فاحم",
             "category": "Hoodies & Sweatshirts",
             "gender": "Men",
             "tag": "BESTSELLER",
@@ -810,7 +852,7 @@
             "colors": [
                 {
                     "nameFr": "Jet Black",
-                    "nameAr": "???? ????",
+                    "nameAr": "أسود فاحم",
                     "hex": "#141414",
                     "image": "../images/cropped-zip-hoodie-black.jpg"
                 }
@@ -830,14 +872,14 @@
                 "Jet Black|XL": 2
             },
             "descFr": "Coupe courte architecturale avec fermeture double curseur en acier bross?.",
-            "descAr": "??? ????? ????? ?? ???? ????? ?????.",
+            "descAr": "قصة قصيرة عصرية مع سحاب معدني مزدوج.",
             "detailsFr": "? Molleton 410 GSM\n? Double zip YKK\n? Coupe cropped boxy",
-            "detailsAr": "? ??? 410 ????\n? ???? ?????\n? ??? ????? ?????"
+            "detailsAr": "• قطن 410 غرام\n• سحاب مزدوج\n• قصة قصيرة واسعة"
         },
         {
             "id": "fleece-hoodie-sand",
             "titleFr": "Minimalist Fleece Pullover Hoodie ? Sand Beige",
-            "titleAr": "???? ???? ???????? ? ??? ????",
+            "titleAr": "هودي فليس مينيمالي — بيج رملي",
             "category": "Hoodies & Sweatshirts",
             "gender": "Men",
             "tag": "NEW",
@@ -853,7 +895,7 @@
             "colors": [
                 {
                     "nameFr": "Sand Beige",
-                    "nameAr": "??? ????",
+                    "nameAr": "بيج رملي",
                     "hex": "#CBBBA0",
                     "image": "../images/fleece-hoodie-sand.jpg"
                 }
@@ -873,14 +915,14 @@
                 "Sand Beige|XL": 2
             },
             "descFr": "Molleton gratt? ultra-doux dans une teinte sable intemporelle.",
-            "descAr": "???? ???? ???? ??????? ???? ???? ???? ?????.",
+            "descAr": "فليس قطني فائق النعومة بلون رملي أنيق وخالد.",
             "detailsFr": "? 100% Coton gratt? 380 GSM\n? ?paules tombantes\n? Poche kangourou",
-            "detailsAr": "? 100% ??? ???? 380 ????\n? ????? ??????\n? ??? ?????"
+            "detailsAr": "• 100% قطن ناعم 380 غرام\n• أكتاف منسدلة\n• جيب أمامي"
         },
         {
             "id": "quarterzip-hoodie-navy",
             "titleFr": "Quarter-Zip Collared Fleece Sweatshirt ? Navy Blue",
-            "titleAr": "???? ???? ????? ????? ???? ? ???? ????",
+            "titleAr": "سويت شيرت بياقة وسحاب نصفي — أزرق كحلي",
             "category": "Hoodies & Sweatshirts",
             "gender": "Men",
             "tag": "NEW",
@@ -896,7 +938,7 @@
             "colors": [
                 {
                     "nameFr": "Navy Blue",
-                    "nameAr": "???? ????",
+                    "nameAr": "أزرق كحلي",
                     "hex": "#1D2B44",
                     "image": "../images/quarterzip-hoodie-navy.jpg"
                 }
@@ -916,14 +958,14 @@
                 "Navy Blue|XL": 2
             },
             "descFr": "Sweatshirt ? col polo zipp? en molleton ?pais structur?.",
-            "descAr": "???? ???? ????? ???????? ????? ???? ?? ????? ??????.",
+            "descAr": "سويت شيرت بياقة كلاسيكية وسحاب نصفي من القطن الثقيل.",
             "detailsFr": "? Molleton 390 GSM\n? Col structur? zipp?\n? Coupe relaxed",
-            "detailsAr": "? ??? 390 ????\n? ???? ?????\n? ??? ?????"
+            "detailsAr": "• قطن 390 غرام\n• ياقة بسحاب\n• قصة مريحة"
         },
         {
             "id": "linen-overshirt",
             "titleFr": "Tailored Linen Overshirt ? Forest & Navy",
-            "titleAr": "???? ???? ?? ?????? ??????",
+            "titleAr": "قميص علوي من الكتان المفصل — أخضر وكحلي",
             "category": "Jackets",
             "gender": "Men",
             "tag": "NEW",
@@ -941,13 +983,13 @@
             "colors": [
                 {
                     "nameFr": "Forest Green",
-                    "nameAr": "???? ????",
+                    "nameAr": "أخضر غابي",
                     "hex": "#2D4F3E",
                     "image": "../images/linen-overshirt-green.jpg"
                 },
                 {
                     "nameFr": "Navy Blue",
-                    "nameAr": "???? ????",
+                    "nameAr": "أزرق كحلي",
                     "hex": "#1D2B44",
                     "image": "../images/linen-overshirt-navy.jpg"
                 }
@@ -977,14 +1019,14 @@
                 "Navy Blue|XL": 2
             },
             "descFr": "Surchemise en lin europ?en ?pais ? coupe tailleur structur?e et poches poitrine.",
-            "descAr": "???? ???? ?? ?????? ???????? ?????? ???? ????? ????? ??????.",
+            "descAr": "قميص علوي من الكتان الأوروبي الفاخر بقصة مفصلة وجيوب أمامية.",
             "detailsFr": "? 100% Lin europ?en 280 GSM\n? Boutons corne naturelle\n? Coupe droite structur?e",
-            "detailsAr": "? 100% ???? ?????? 280 ????\n? ????? ??????\n? ??? ???????"
+            "detailsAr": "• 100% كتان أوروبي 280 غرام\n• أزرار طبيعية\n• قصة مستقيمة"
         },
         {
             "id": "merino-halfzip",
             "titleFr": "Merino Wool Half-Zip Pullover ? Camel & Charcoal",
-            "titleAr": "???? ??? ?????? ????? ????",
+            "titleAr": "كنزة صوف ميرينو بسحاب نصفي — كاميل وفحمي",
             "category": "Tops",
             "gender": "Men",
             "tag": "BESTSELLER",
@@ -1002,13 +1044,13 @@
             "colors": [
                 {
                     "nameFr": "Camel Tan",
-                    "nameAr": "?????",
+                    "nameAr": "كاميل",
                     "hex": "#C19A6B",
                     "image": "../images/merino-halfzip-camel.jpg"
                 },
                 {
                     "nameFr": "Charcoal Grey",
-                    "nameAr": "????? ????",
+                    "nameAr": "رمادي فحمي",
                     "hex": "#3A3D40",
                     "image": "../images/merino-halfzip-charcoal.jpg"
                 }
@@ -1038,14 +1080,14 @@
                 "Charcoal Grey|XL": 3
             },
             "descFr": "Pull en laine m?rinos extra-fine avec col zipp? en m?tal bross?.",
-            "descAr": "???? ?? ??? ???????? ?????? ????? ????? ????? ????.",
+            "descAr": "كنزة من صوف الميرينو الفاخر بياقة وسحاب معدني أنيق.",
             "detailsFr": "? 100% Laine M?rinos extra-fine\n? Demi-zip m?tal YKK\n? Finitions bord-c?te",
-            "detailsAr": "? 100% ??? ?????? ????\n? ???? ????? ????\n? ???? ?????"
+            "detailsAr": "• 100% صوف ميرينو ناعم\n• سحاب معدني متين\n• حواف مضلعة"
         },
         {
             "id": "cargo-trousers",
             "titleFr": "Relaxed Straight Cargo Trousers ? Stone & Black",
-            "titleAr": "????? ????? ?????? ???? ?????",
+            "titleAr": "بنطال كارغو مستقيم بقصة مريحة — بيج وأسود",
             "category": "Bottoms",
             "gender": "Men",
             "tag": "NEW",
@@ -1063,13 +1105,13 @@
             "colors": [
                 {
                     "nameFr": "Stone Beige",
-                    "nameAr": "??? ????",
+                    "nameAr": "بيج حجري",
                     "hex": "#D6CFC2",
                     "image": "../images/cargo-trousers-stone.jpg"
                 },
                 {
                     "nameFr": "Jet Black",
-                    "nameAr": "???? ????",
+                    "nameAr": "أسود فاحم",
                     "hex": "#141414",
                     "image": "../images/cargo-trousers-black.jpg"
                 }
@@ -1099,14 +1141,14 @@
                 "Jet Black|XL": 3
             },
             "descFr": "Pantalon cargo minimaliste en serg? de coton lourd ? jambe droite.",
-            "descAr": "????? ????? ???? ?? ????? ?????? ???? ??????? ?????.",
+            "descAr": "بنطال كارغو عصري من القطن الثقيل بقصة مستقيمة مريحة.",
             "detailsFr": "? Serg? de coton lourd 340 GSM\n? Poches cargo plates\n? Coupe droite",
-            "detailsAr": "? ??? ???? 340 ????\n? ???? ?????? ?????\n? ??? ???????"
+            "detailsAr": "• قطن ثقيل 340 غرام\n• جيوب جانبية مسطحة\n• قصة مستقيمة"
         },
         {
             "id": "boxy-crewneck",
             "titleFr": "Heavyweight Boxy Crewneck Sweatshirt ? Burgundy & Ecru",
-            "titleAr": "???? ???? ???? ???? ????? ?????",
+            "titleAr": "سويت شيرت ثقيل بقصة عصرية واسعة — عنابي وإيكرو",
             "category": "Hoodies & Sweatshirts",
             "gender": "Men",
             "tag": "BESTSELLER",
@@ -1124,13 +1166,13 @@
             "colors": [
                 {
                     "nameFr": "Burgundy Wine",
-                    "nameAr": "????? ????",
+                    "nameAr": "عنابي داكن",
                     "hex": "#5E1E28",
                     "image": "../images/boxy-crewneck-burgundy.jpg"
                 },
                 {
                     "nameFr": "Off-White Ecru",
-                    "nameAr": "???? ?????",
+                    "nameAr": "أبيض إيكرو",
                     "hex": "#F2EFE9",
                     "image": "../images/boxy-crewneck-ecru.jpg"
                 }
@@ -1160,14 +1202,14 @@
                 "Off-White Ecru|XL": 2
             },
             "descFr": "Sweatshirt boxy en molleton boucl? 420 GSM, ?paules tombantes.",
-            "descAr": "???? ???? ???? 420 ???? ?????? ?????? ???? ?????.",
+            "descAr": "سويت شيرت ثقيل 420 غرام بأكتاف منسدلة وقصة مريحة.",
             "detailsFr": "? Molleton 100% coton 420 GSM\n? Col c?tel? ?pais\n? Coupe boxy",
-            "detailsAr": "? ??? 420 ????\n? ???? ????? ?????\n? ??? ?????"
+            "detailsAr": "• قطن 420 غرام\n• ياقة مضلعة سميكة\n• قصة واسعة"
         },
         {
             "id": "harrington-jacket",
             "titleFr": "Cropped Boxy Harrington Jacket ? Black & Sand",
-            "titleAr": "????? ????????? ???? ???? ?????",
+            "titleAr": "جاكيت هارينغتون قصير بقصة واسعة — أسود ورملي",
             "category": "Jackets",
             "gender": "Men",
             "tag": "NEW",
@@ -1185,13 +1227,13 @@
             "colors": [
                 {
                     "nameFr": "Jet Black",
-                    "nameAr": "???? ????",
+                    "nameAr": "أسود فاحم",
                     "hex": "#111111",
                     "image": "../images/harrington-jacket.jpg"
                 },
                 {
                     "nameFr": "Sand Beige",
-                    "nameAr": "??? ????",
+                    "nameAr": "بيج رملي",
                     "hex": "#CBBBA0",
                     "image": "../images/harrington-jacket-sand.jpg"
                 }
@@ -1221,14 +1263,14 @@
                 "Sand Beige|XL": 1
             },
             "descFr": "Blouson court en serg? de coton d?perlant avec zip double curseur.",
-            "descAr": "????? ???? ?? ????? ??????? ????? ????? ????? ?????.",
+            "descAr": "جاكيت قصير من القطن المقاوم للماء بسحاب معدني مزدوج.",
             "detailsFr": "? Serg? de coton d?perlant\n? Doublure coton ? carreaux discrets\n? Coupe boxy cropped",
-            "detailsAr": "? ??? ????? ?????\n? ????? ????? ?????\n? ??? ????? ?????"
+            "detailsAr": "• قطن مقاوم للماء\n• بطانة قطنية مريحة\n• قصة قصيرة واسعة"
         },
         {
             "id": "merino-mockneck",
             "titleFr": "Merino Mock-Neck Knit ? Espresso",
-            "titleAr": "???? ??? ?????? ????? ?????? ? ???????",
+            "titleAr": "كنزة صوف ميرينو بياقة مرتفعة — إسبريسو",
             "category": "Knitwear",
             "gender": "Men",
             "tag": "NEW",
@@ -1244,7 +1286,7 @@
             "colors": [
                 {
                     "nameFr": "Espresso",
-                    "nameAr": "??? ???????",
+                    "nameAr": "بني إسبريسو",
                     "hex": "#3B2820",
                     "image": "../images/merino-mockneck.jpg"
                 }
@@ -1264,14 +1306,14 @@
                 "Espresso|XL": 2
             },
             "descFr": "Maille fine en laine m?rinos extra-douce ? col chemin?e structur?.",
-            "descAr": "????? ???? ?? ??? ???????? ????? ?????? ?????.",
+            "descAr": "تريكو ناعم من صوف الميرينو بياقة مرتفعة أنيقة.",
             "detailsFr": "? 100% Laine M?rinos\n? Col chemin?e c?tel?\n? Lavage ? la main",
-            "detailsAr": "? 100% ??? ??????\n? ???? ?????? ?????\n? ???? ????"
+            "detailsAr": "• 100% صوف ميرينو\n• ياقة مرتفعة مضلعة\n• غسيل يدوي"
         },
         {
             "id": "linen-camp-shirt",
             "titleFr": "Relaxed Linen Camp Shirt ? Ivory & Poplin",
-            "titleAr": "???? ???? ????? ?????? ? ????",
+            "titleAr": "قميص كتان بياقة مفتوحة — عاجي",
             "category": "Tops",
             "gender": "Men",
             "tag": "NEW",
@@ -1289,13 +1331,13 @@
             "colors": [
                 {
                     "nameFr": "Ivory",
-                    "nameAr": "????",
+                    "nameAr": "عاجي",
                     "hex": "#F4EFE6",
                     "image": "../images/linen-camp-shirt.jpg"
                 },
                 {
                     "nameFr": "Poplin Ivory",
-                    "nameAr": "?????? ????",
+                    "nameAr": "بوبلين عاجي",
                     "hex": "#EDE8DF",
                     "image": "../images/poplin-ivory.jpg"
                 }
@@ -1325,14 +1367,14 @@
                 "Poplin Ivory|XL": 1
             },
             "descFr": "Lin lav? respirant ? col cubain et coupe d?contract?e estivale.",
-            "descAr": "???? ????? ????? ????? ?????? ???? ????? ?????.",
+            "descAr": "كتان مغسول مسامي بياقة مفتوحة وقصة صيفية مريحة.",
             "detailsFr": "? 100% Lin europ?en lav?\n? Boutons en nacre naturelle\n? Coupe relaxed",
-            "detailsAr": "? 100% ???? ?????? ?????\n? ????? ??? ?????\n? ??? ?????"
+            "detailsAr": "• 100% كتان أوروبي مغسول\n• أزرار صدف طبيعي\n• قصة مريحة"
         },
         {
             "id": "selvedge-denim",
             "titleFr": "Raw Selvedge Straight Denim ? Indigo",
-            "titleAr": "???? ??????? ??? ???? ??????? ? ????",
+            "titleAr": "جينز سيلفيدج خام بقصة مستقيمة — نيلي",
             "category": "Bottoms",
             "gender": "Men",
             "tag": "BESTSELLER",
@@ -1348,7 +1390,7 @@
             "colors": [
                 {
                     "nameFr": "Washed Indigo",
-                    "nameAr": "???? ?????",
+                    "nameAr": "نيلي مغسول",
                     "hex": "#263B54",
                     "image": "../images/selvedge-denim-indigo.jpg"
                 }
@@ -1368,14 +1410,14 @@
                 "Washed Indigo|XL": 2
             },
             "descFr": "Denim selvedge japonais 13.5 oz ? jambe droite structur?e.",
-            "descAr": "???? ?????? ??? ???? 13.5 ????? ???? ???????.",
+            "descAr": "دنيم ياباني خام بوزن 13.5 أونصة وقصة مستقيمة.",
             "detailsFr": "? 100% Coton Selvedge 13.5 oz\n? Coutures renforc?es\n? Coupe droite classique",
-            "detailsAr": "? 100% ??? ???????\n? ????? ?????\n? ??? ??????? ????????"
+            "detailsAr": "• 100% قطن سيلفيدج\n• خياطة متينة\n• قصة مستقيمة كلاسيكية"
         },
         {
             "id": "trench-coat",
             "titleFr": "Technical Trench Coat ? Obsidian",
-            "titleAr": "???? ???? ???? ? ???? ?????????",
+            "titleAr": "معطف ترنش تقني — أسود أوبسيديان",
             "category": "Jackets",
             "gender": "Men",
             "tag": "NEW",
@@ -1391,7 +1433,7 @@
             "colors": [
                 {
                     "nameFr": "Obsidian",
-                    "nameAr": "???? ????",
+                    "nameAr": "أسود داكن",
                     "hex": "#111111",
                     "image": "../images/trench-coat.jpg"
                 }
@@ -1411,14 +1453,14 @@
                 "Obsidian|XL": 1
             },
             "descFr": "Trench long en gabardine technique imperm?able avec fente dorsale.",
-            "descAr": "???? ???? ???? ????? ????? ???? ??????? ?????.",
+            "descAr": "معطف ترنش طويل مقاوم للماء بقصة معمارية أنيقة.",
             "detailsFr": "? Gabardine technique d?perlante\n? Ceinture ton sur ton amovible\n? Coupe longue",
-            "detailsAr": "? ???? ???????? ????? ?????\n? ???? ???? ???????\n? ??? ?????"
+            "detailsAr": "• قماش غاباردين مقاوم للماء\n• حزام قابل للإزالة\n• قصة طويلة"
         },
         {
             "id": "ribbed-tank-pack",
             "titleFr": "Ribbed Tank 2-Pack ? Black & White",
-            "titleAr": "??? 2 ???? ??? ???? ? ???? ?????",
+            "titleAr": "طقم 2 تانك توب مضلع — أسود وأبيض",
             "category": "Tops",
             "gender": "Men",
             "tag": "BESTSELLER",
@@ -1434,7 +1476,7 @@
             "colors": [
                 {
                     "nameFr": "Black & White",
-                    "nameAr": "???? ?????",
+                    "nameAr": "أسود وأبيض",
                     "hex": "#141414",
                     "image": "../images/wool-blazer.jpg"
                 }
@@ -1454,14 +1496,14 @@
                 "Black & White|XL": 4
             },
             "descFr": "Lot de 2 d?bardeurs en coton c?tel? extensible haute tenue.",
-            "descAr": "???? ?? ?????? ?? ?????? ??????? ?????? ???? ??????.",
+            "descAr": "عبوة من قطعتين من القميص الداخلي المضلع عالي الجودة.",
             "detailsFr": "? 95% Coton peign?, 5% ?lasthanne\n? Lot de 2 pi?ces\n? Coupe ajust?e",
-            "detailsAr": "? 95% ??? ????? 5% ????????\n? ??????\n? ??? ???????"
+            "detailsAr": "• 95% قطن ممشط، 5% إيلاستين\n• قطعتان\n• قصة متناسقة"
         },
         {
             "id": "penny-loafers",
             "titleFr": "Suede Penny Loafers ? Espresso",
-            "titleAr": "???? ????? ?? ????? ??????? ? ???????",
+            "titleAr": "حذاء لوفرز من الجلد المدبوغ — إسبريسو",
             "category": "Bottoms",
             "gender": "Men",
             "tag": "BESTSELLER",
@@ -1477,7 +1519,7 @@
             "colors": [
                 {
                     "nameFr": "Espresso",
-                    "nameAr": "???????",
+                    "nameAr": "إسبريسو",
                     "hex": "#3B2820",
                     "image": "../images/penny-loafers.jpg"
                 }
@@ -1497,14 +1539,14 @@
                 "Espresso|XL": 2
             },
             "descFr": "Mocassins penny en cuir su?d? souple avec semelle cousue Blake.",
-            "descAr": "???? ????? ??????? ?? ????? ??????? ??????? ???? ????.",
+            "descAr": "حذاء لوفرز كلاسيكي من الجلد الطبيعي المدبوغ بنعل متين.",
             "detailsFr": "? 100% Cuir su?d? italien\n? Doublure cuir respirante\n? Tailles S(40) M(41-42) L(43) XL(44)",
-            "detailsAr": "? 100% ??? ?????\n? ????? ????? ?????\n? ???????? S(40) M(41-42) L(43) XL(44)"
+            "detailsAr": "• 100% جلد طبيعي\n• بطانة جلدية مريحة\n• المقاسات S(40) M(41-42) L(43) XL(44)"
         },
         {
             "id": "canvas-tote",
             "titleFr": "Structured Canvas Tote ? Ecru",
-            "titleAr": "????? ?? ?????? ?????? ? ?????",
+            "titleAr": "حقيبة يد كانفاس هيكلية — إيكرو",
             "category": "Tops",
             "gender": "Men",
             "tag": "NEW",
@@ -1520,7 +1562,7 @@
             "colors": [
                 {
                     "nameFr": "Ecru",
-                    "nameAr": "?????",
+                    "nameAr": "إيكرو",
                     "hex": "#EDE8DF",
                     "image": "../images/canvas-tote.jpg"
                 }
@@ -1540,14 +1582,14 @@
                 "Ecru|XL": 5
             },
             "descFr": "Cabas architectural en toile de coton ?paisse 18 oz avec poche int?rieure.",
-            "descAr": "????? ?????? ????? 18 ????? ?????? ???? ???? ?????.",
+            "descAr": "حقيبة كانفاس سميكة 18 أونصة بتصميم بسيط وجيب داخلي.",
             "detailsFr": "? Toile coton 18 oz\n? Anses renforc?es\n? Format ordinateur 16 pouces",
-            "detailsAr": "? ???? ?????? ????\n? ????? ?????\n? ???? ?????? 16 ????"
+            "detailsAr": "• قماش كانفاس سميك\n• مقابض معززة\n• يتسع لحاسوب 16 بوصة"
         },
         {
             "id": "cashmere-beanie",
             "titleFr": "Cashmere Beanie ? Charcoal",
-            "titleAr": "???? ????? ????? ? ????",
+            "titleAr": "قبعة شتوية كشمير — فحمي",
             "category": "Knitwear",
             "gender": "Men",
             "tag": "BESTSELLER",
@@ -1563,7 +1605,7 @@
             "colors": [
                 {
                     "nameFr": "Charcoal",
-                    "nameAr": "????",
+                    "nameAr": "فحمي",
                     "hex": "#2E3033",
                     "image": "../images/cashmere-beanie.jpg"
                 }
@@ -1583,9 +1625,9 @@
                 "Charcoal|XL": 6
             },
             "descFr": "Bonnet c?tel? p?cheur en m?lange laine et cachemire doux.",
-            "descAr": "???? ????? ????? ?? ???? ????? ???????? ??????.",
+            "descAr": "قبعة شتوية مضلعة من مزيج الصوف والكشمير الناعم.",
             "detailsFr": "? 70% Laine M?rinos, 30% Cachemire\n? Revers ajustable\n? Taille unique extensible",
-            "detailsAr": "? 70% ??? ??????? 30% ?????\n? ???? ????? ????\n? ???? ???"
+            "detailsAr": "• 70% صوف ميرينو، 30% كشمير\n• حافة قابلة للطي\n• مقاس مرن"
         }
     ];
 
@@ -1619,9 +1661,14 @@
     ];
 
     function ensureProductPhotos(prod, idx = 0) {
+      const defMatch = DEFAULT_PRODUCTS.find((d) => d.id === prod.id) || DEFAULT_PRODUCTS[idx % DEFAULT_PRODUCTS.length];
       if (!Array.isArray(prod.images) || prod.images.length === 0) {
-        const fallbackProd = DEFAULT_PRODUCTS[idx % DEFAULT_PRODUCTS.length];
-        prod.images = [...fallbackProd.images];
+        prod.images = [...defMatch.images];
+      }
+      if (defMatch) {
+        if (!prod.titleAr || /\?\?\?/.test(prod.titleAr)) prod.titleAr = defMatch.titleAr;
+        if (!prod.descAr || /\?\?\?/.test(prod.descAr)) prod.descAr = defMatch.descAr;
+        if (!prod.detailsAr || /\?\?\?/.test(prod.detailsAr)) prod.detailsAr = defMatch.detailsAr;
       }
       if (!prod.colorImages || typeof prod.colorImages !== "object") {
         prod.colorImages = {};
@@ -1630,6 +1677,10 @@
         prod.stockByColorAndSize = {};
       }
       (prod.colors || []).forEach((c, cIdx) => {
+        if (defMatch && (!c.nameAr || /\?\?\?/.test(c.nameAr))) {
+          const defCol = (defMatch.colors || []).find((dc) => dc.nameFr === c.nameFr);
+          if (defCol && defCol.nameAr) c.nameAr = defCol.nameAr;
+        }
         if (!prod.colorImages[c.nameFr]) {
           prod.colorImages[c.nameFr] = c.image || prod.images[cIdx] || prod.images[0];
         }
@@ -3167,6 +3218,83 @@
     /*************************************************************************
      * 9. VIEW ROUTER & CENTRALIZED EVENT LISTENERS
      *************************************************************************/
+    function openSpotlightSearch() {
+      const overlay = document.getElementById("search-spotlight-overlay");
+      const input = document.getElementById("spotlight-search-input");
+      if (!overlay || !input) return;
+      overlay.classList.remove("hidden");
+      overlay.classList.add("flex");
+      input.value = appState.searchQuery || "";
+      renderSpotlightResults(input.value);
+      setTimeout(() => input.focus(), 20);
+    }
+
+    function closeSpotlightSearch() {
+      const overlay = document.getElementById("search-spotlight-overlay");
+      if (!overlay) return;
+      overlay.classList.add("hidden");
+      overlay.classList.remove("flex");
+    }
+
+    function renderSpotlightResults(rawQuery = "") {
+      const dropdown = document.getElementById("spotlight-results-dropdown");
+      const clearBtn = document.getElementById("spotlight-clear-btn");
+      if (!dropdown) return;
+
+      const q = String(rawQuery || "").trim().toLowerCase();
+      if (clearBtn) {
+        if (q) clearBtn.classList.remove("hidden");
+        else clearBtn.classList.add("hidden");
+      }
+
+      const matches = (q
+        ? appState.products.filter((p) => {
+            const colorsStr = (p.colors || []).map((c) => `${c.nameFr} ${c.nameAr}`).join(" ");
+            const hay = `${p.titleFr} ${p.titleAr} ${p.category} ${p.descFr} ${p.descAr} ${colorsStr}`.toLowerCase();
+            return hay.includes(q);
+          })
+        : appState.products.slice(0, 6)
+      ).slice(0, 12);
+
+      if (matches.length === 0) {
+        dropdown.innerHTML = `
+          <div class="px-6 py-10 text-center space-y-1">
+            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#111111]">
+              ${appState.lang === "ar" ? "لا توجد نتائج" : "Nothing found • Aucun résultat"}
+            </p>
+            <p class="text-[11px] text-[#6B7280]">
+              ${appState.lang === "ar" ? "جرّب البحث باسم القطعة أو الفئة أو اللون" : "Essayez un autre mot-clé (Tee, Hoodie, Trousers, Jacket...)"}
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      dropdown.innerHTML = matches
+        .map((p) => {
+          const img = p.images && p.images[0] ? p.images[0] : "../images/hero-lookbook.jpg";
+          const fb = buildGracefulFallbackSvg(p.titleFr);
+          const stock = getProductTotalStock(p);
+          return `
+            <button
+              type="button"
+              data-spotlight-product="${escapeHtml(p.id)}"
+              class="w-full px-4 py-3 flex items-center gap-3.5 text-start hover:bg-[#FAFAFA] transition"
+            >
+              <img src="${escapeHtml(img)}" onerror="this.src='${fb}'" alt="${escapeHtml(pTitle(p))}" class="w-12 h-16 object-cover bg-[#F5F4F0] border border-[#E5E5E5] shrink-0" />
+              <div class="flex-1 min-w-0">
+                <div class="text-xs sm:text-sm font-medium text-[#111111] truncate">${escapeHtml(pTitle(p))}</div>
+                <div class="text-[11px] text-[#6B7280] mt-0.5">${escapeHtml(p.category)} • ${stock > 0 ? `${stock} ${t("piecesLeft")}` : t("soldOut")}</div>
+              </div>
+              <div class="text-xs font-semibold whitespace-nowrap ${p.oldPrice ? "text-[#B91C1C]" : "text-[#111111]"}">
+                ${formatDA(p.price)}
+              </div>
+            </button>
+          `;
+        })
+        .join("");
+    }
+
     function renderCurrentView() {
       const vp = document.getElementById("main-viewport");
       if (appState.view === "preview") vp.innerHTML = renderPreviewView();
@@ -3180,6 +3308,15 @@
       if (quickAddBtn) {
         e.stopPropagation();
         quickAddProduct(quickAddBtn.getAttribute("data-quick-add"));
+        return;
+      }
+
+      // Tap product inside Spotlight Search dropdown
+      const spotlightProd = e.target.closest("[data-spotlight-product]");
+      if (spotlightProd) {
+        const pid = spotlightProd.getAttribute("data-spotlight-product");
+        closeSpotlightSearch();
+        navigateTo("preview", { productId: pid });
         return;
       }
 
@@ -3317,9 +3454,20 @@
         else if (action === "go-orders-drawer") {
           toggleNavDrawer(false);
           navigateTo("myOrders");
-        } else if (action === "focus-search") {
+        } else if (action === "focus-search" || action === "open-spotlight") {
           toggleNavDrawer(false);
-          document.getElementById("store-search-input").focus();
+          openSpotlightSearch();
+        } else if (action === "close-spotlight") {
+          closeSpotlightSearch();
+        } else if (action === "clear-spotlight") {
+          appState.searchQuery = "";
+          const spInput = document.getElementById("spotlight-search-input");
+          const hdrInput = document.getElementById("store-search-input");
+          if (spInput) { spInput.value = ""; spInput.focus(); }
+          if (hdrInput) hdrInput.value = "";
+          document.getElementById("clear-search-btn").classList.add("hidden");
+          renderSpotlightResults("");
+          renderCurrentView();
         } else if (action === "clear-search") {
           appState.searchQuery = "";
           document.getElementById("store-search-input").value = "";
@@ -3360,12 +3508,25 @@
       }
 
       if (e.target.id === "modal-overlay") closeModal();
+      if (e.target.id === "search-spotlight-overlay") closeSpotlightSearch();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeSpotlightSearch();
     });
 
     document.addEventListener("input", (e) => {
       if (e.target.hasAttribute("data-checkout-field")) {
         const field = e.target.getAttribute("data-checkout-field");
         appState.checkoutForm[field] = e.target.value;
+      } else if (e.target.id === "spotlight-search-input") {
+        appState.searchQuery = e.target.value.trim().toLowerCase();
+        const hdrInput = document.getElementById("store-search-input");
+        if (hdrInput) hdrInput.value = e.target.value;
+        const clearBtn = document.getElementById("clear-search-btn");
+        if (appState.searchQuery) clearBtn.classList.remove("hidden");
+        else clearBtn.classList.add("hidden");
+        renderSpotlightResults(e.target.value);
       } else if (e.target.id === "store-search-input") {
         appState.searchQuery = e.target.value.trim().toLowerCase();
         const clearBtn = document.getElementById("clear-search-btn");
