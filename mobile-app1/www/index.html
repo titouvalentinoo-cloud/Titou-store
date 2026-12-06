@@ -8,6 +8,9 @@
   <meta property="og:title" content="BLACK CODE Algeria — Minimalist Luxury Menswear" />
   <meta property="og:description" content="BLACK CODE Algeria — Minimalist Luxury Menswear. 58-Wilaya Express Cash on Delivery." />
   <meta property="og:image" content="https://titouvalentinoo-cloud.github.io/Titou-store/images/hero-lookbook.jpg" />
+  <link rel="icon" href="./favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./images/favicon-32x32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./images/apple-touch-icon.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
@@ -453,14 +456,16 @@
       SETTINGS: "noir_studio_settings_v1",
       CART: "noir_studio_cart_v2",
       USER: "noir_studio_user_v1",
-      USERS: "noir_studio_users_v1"
+      USERS: "noir_studio_users_v1",
+      PROMO_CODES: "noir_studio_promo_codes_v1"
     };
 
     const KEY_TO_FIREBASE_NODE = {
       [KEYS.PRODUCTS]: "noir_studio/products",
       [KEYS.ORDERS]: "noir_studio/orders",
       [KEYS.SETTINGS]: "noir_studio/settings",
-      [KEYS.USERS]: "noir_studio/users"
+      [KEYS.USERS]: "noir_studio/users",
+      [KEYS.PROMO_CODES]: "noir_studio/promo_codes"
     };
 
     let firebaseDb = null;
@@ -1950,6 +1955,11 @@
       products: safeRead(KEYS.PRODUCTS, DEFAULT_PRODUCTS).map(ensureProductPhotos),
       orders: safeRead(KEYS.ORDERS, DEFAULT_ORDERS),
       settings: safeRead(KEYS.SETTINGS, DEFAULT_SETTINGS),
+      promoCodes: safeRead(KEYS.PROMO_CODES, {
+        CODE10: { code: "CODE10", discountType: "percent", discountValue: 10, minOrder: 0, active: true, usedCount: 0 }
+      }),
+      appliedPromo: null,
+      promoInput: "",
       cart: safeRead(KEYS.CART, []),
       authSession: safeRead(KEYS.USER, null),
       savedUsers: safeRead(KEYS.USERS, []),
@@ -2021,6 +2031,14 @@
         }
       });
 
+      rtdb.ref("noir_studio/promo_codes").on("value", (snap) => {
+        const val = snap.val();
+        if (val && typeof val === "object") {
+          appState.promoCodes = val;
+          try { window.localStorage.setItem(KEYS.PROMO_CODES, JSON.stringify(appState.promoCodes)); } catch {}
+        }
+      });
+
       rtdb.ref("noir_studio/users").on("value", (snap) => {
         const val = snap.val();
         if (Array.isArray(val)) {
@@ -2052,11 +2070,13 @@
         soldOut: "SOLD OUT",
         quickAdd: "Quick Add",
         backToShop: "← Back to Store",
-        sizeGuide: "Size Guide",
+        sizeGuide: "Guide des tailles / مقاسك",
         colorLabel: "Color:",
         sizeLabel: "Size:",
         inStock: "in stock",
         outOfStock: "Sold Out",
+        lastPieces: "Dernières pièces",
+        freeShippingLabel: "0 DA (GRATUIT)",
         signCod: "Pay on Arrive",
         signCodSub: "Cash on Delivery",
         signReturn: "Possibility to Give it Back",
@@ -2071,8 +2091,8 @@
         baladiya: "Al Baladiya (Commune)",
         qty: "Quantity",
         deliveryMethod: "Delivery Option:",
-        stopDesk: "Stop Desk (Bureau)",
-        homeDelivery: "Home Delivery (À Domicile)",
+        stopDesk: "Stop-Desk (Bureau Yalidine / ZR)",
+        homeDelivery: "À Domicile (Livraison maison)",
         productPrice: "Product Price",
         deliveryFee: "Delivery Price",
         finalPrice: "Final Price",
@@ -2117,11 +2137,13 @@
         soldOut: "نفذت الكمية",
         quickAdd: "إضافة سريعة",
         backToShop: "← العودة إلى المتجر",
-        sizeGuide: "دليل المقاسات",
+        sizeGuide: "Guide des tailles / مقاسك",
         colorLabel: "اللون :",
         sizeLabel: "المقاس :",
         inStock: "متوفر",
         outOfStock: "نفذ",
+        lastPieces: "آخر القطع",
+        freeShippingLabel: "0 دج (مجاني)",
         signCod: "الدفع عند الوصول",
         signCodSub: "نقداً عند الاستلام",
         signReturn: "إمكانية الاسترجاع",
@@ -2136,8 +2158,8 @@
         baladiya: "البلدية",
         qty: "الكمية",
         deliveryMethod: "طريقة التوصيل :",
-        stopDesk: "مكتب التوصيل (Stop Desk)",
-        homeDelivery: "توصيل للمنزل (À Domicile)",
+        stopDesk: "استلام من المكتب (Yalidine / ZR)",
+        homeDelivery: "التوصيل للمنزل (À Domicile)",
         productPrice: "سعر المنتج",
         deliveryFee: "سعر التوصيل",
         finalPrice: "السعر النهائي الإجمالي",
@@ -2213,6 +2235,72 @@
 
     function normalizePhone(ph) {
       return String(ph || "").replace(/\D/g, "");
+    }
+
+    function computePromoDiscount(subtotal, promo) {
+      if (!promo || promo.active === false) return 0;
+      const minOrd = Number(promo.minOrder || 0);
+      if (subtotal < minOrd) return 0;
+      const val = Number(promo.discountValue || 0);
+      if (val <= 0) return 0;
+      if (promo.discountType === "percent") {
+        return Math.min(subtotal, Math.round((subtotal * val) / 100));
+      }
+      return Math.min(subtotal, val);
+    }
+
+    async function applyPromoCode(rawCode, subtotal) {
+      const code = String(rawCode || "").trim().toUpperCase();
+      if (!code) {
+        showToast(appState.lang === "ar" ? "يرجى إدخال كود الخصم" : "Veuillez saisir un code promo", true);
+        return;
+      }
+      let promo = appState.promoCodes && appState.promoCodes[code] ? appState.promoCodes[code] : null;
+      const rtdb = getFirebaseDb();
+      if (rtdb) {
+        try {
+          const snap = await rtdb.ref(`noir_studio/promo_codes/${code}`).once("value");
+          if (snap.exists()) {
+            promo = snap.val();
+            if (!appState.promoCodes) appState.promoCodes = {};
+            appState.promoCodes[code] = promo;
+          } else {
+            promo = null;
+          }
+        } catch {}
+      }
+      if (!promo || promo.active === false) {
+        appState.appliedPromo = null;
+        showToast(appState.lang === "ar" ? "كود الخصم غير صالح أو منتهي" : "Code promo invalide ou inactif", true);
+        openCheckoutModal(appState.checkoutContext.mode, appState.checkoutContext.productId);
+        return;
+      }
+      const minOrd = Number(promo.minOrder || 0);
+      if (subtotal < minOrd) {
+        showToast(
+          appState.lang === "ar"
+            ? `الحد الأدنى للطلب هو ${formatDA(minOrd)}`
+            : `Minimum de commande requis : ${formatDA(minOrd)}`,
+          true
+        );
+        return;
+      }
+      appState.appliedPromo = promo;
+      appState.promoInput = code;
+      showToast(appState.lang === "ar" ? `تم تطبيق كود الخصم ${code}` : `Code ${code} appliqué !`);
+      openCheckoutModal(appState.checkoutContext.mode, appState.checkoutContext.productId);
+    }
+
+    function incrementPromoUsage(code) {
+      if (!code) return;
+      if (appState.promoCodes && appState.promoCodes[code]) {
+        appState.promoCodes[code].usedCount = Number(appState.promoCodes[code].usedCount || 0) + 1;
+        try { window.localStorage.setItem(KEYS.PROMO_CODES, JSON.stringify(appState.promoCodes)); } catch {}
+      }
+      const rtdb = getFirebaseDb();
+      if (rtdb) {
+        rtdb.ref(`noir_studio/promo_codes/${code}/usedCount`).transaction((c) => Number(c || 0) + 1).catch(() => {});
+      }
     }
 
     /*************************************************************************
@@ -2777,12 +2865,30 @@
 
       const shippingFee = calcShippingFee(appState.wilayaCode, appState.deliveryType, subtotal);
       const finalTotal = subtotal + shippingFee;
+      const freeThreshold = 10000;
+      const remainingFree = Math.max(0, freeThreshold - subtotal);
+      const freePct = Math.min(100, Math.round((subtotal / freeThreshold) * 100));
 
       body.innerHTML = `
         <div class="h-full flex flex-col justify-between gap-6">
           <div class="space-y-4">${itemsMarkup}</div>
 
           <div class="bg-[#FAFAFA] border border-[#E5E5E5] p-4 space-y-3 mt-auto">
+            <div class="space-y-1.5">
+              <div class="flex justify-between items-center text-[11px] font-medium text-[#111111]">
+                <span>${
+                  remainingFree === 0
+                    ? (appState.lang === "ar" ? "تم تفعيل التوصيل المجاني (0 دج)" : "Livraison gratuite débloquée (0 DA)")
+                    : (appState.lang === "ar"
+                        ? `أضف ${formatDA(remainingFree)} للحصول على التوصيل المجاني`
+                        : `Plus que ${formatDA(remainingFree)} pour la livraison gratuite`)
+                }</span>
+                <span>${freePct}%</span>
+              </div>
+              <div class="w-full h-1.5 bg-[#E5E5E5] overflow-hidden">
+                <div class="h-full bg-[#111111] transition-all duration-300" style="width: ${freePct}%;"></div>
+              </div>
+            </div>
             <div class="flex justify-between text-xs text-[#6B7280]">
               <span>${t("productPrice")}</span>
               <span class="font-semibold text-[#111111]">${formatDA(subtotal)}</span>
@@ -2841,8 +2947,10 @@
       }
 
       const subtotal = itemsToCheckout.reduce((s, it) => s + it.price * it.qty, 0);
-      const shippingFee = calcShippingFee(appState.wilayaCode, appState.deliveryType, subtotal);
-      const finalTotal = subtotal + shippingFee;
+      const discountAmount = computePromoDiscount(subtotal, appState.appliedPromo);
+      const discountedSubtotal = Math.max(0, subtotal - discountAmount);
+      const shippingFee = calcShippingFee(appState.wilayaCode, appState.deliveryType, discountedSubtotal);
+      const finalTotal = discountedSubtotal + shippingFee;
 
       openModal(`
         <div class="space-y-4">
@@ -2874,6 +2982,21 @@
 
             <input id="chk-phone" data-checkout-field="phone" type="tel" required value="${escapeHtml(appState.checkoutForm.phone)}" placeholder="${t("phone")} (05/06/07...) *" class="w-full bg-white border border-[#E5E5E5] focus:border-[#111111] px-3 py-2.5 text-xs focus:outline-none" />
 
+            <div class="bg-[#F5F4F0] p-1 border border-[#E5E5E5] grid grid-cols-2 gap-1">
+              <button type="button" data-deliv-mode="desk" class="py-2.5 px-2.5 text-[11px] font-semibold flex flex-col items-start justify-between gap-0.5 transition ${
+                appState.deliveryType === "desk" ? "bg-[#111111] text-white" : "bg-transparent text-[#111111] hover:bg-white/70"
+              }">
+                <span class="leading-tight text-start">${t("stopDesk")}</span>
+                <span class="text-[10px] font-bold opacity-85">${calcShippingFee(appState.wilayaCode, "desk", discountedSubtotal) === 0 ? t("freeShippingLabel") : formatDA(calcShippingFee(appState.wilayaCode, "desk", discountedSubtotal))}</span>
+              </button>
+              <button type="button" data-deliv-mode="home" class="py-2.5 px-2.5 text-[11px] font-semibold flex flex-col items-start justify-between gap-0.5 transition ${
+                appState.deliveryType === "home" ? "bg-[#111111] text-white" : "bg-transparent text-[#111111] hover:bg-white/70"
+              }">
+                <span class="leading-tight text-start">${t("homeDelivery")}</span>
+                <span class="text-[10px] font-bold opacity-85">${calcShippingFee(appState.wilayaCode, "home", discountedSubtotal) === 0 ? t("freeShippingLabel") : formatDA(calcShippingFee(appState.wilayaCode, "home", discountedSubtotal))}</span>
+              </button>
+            </div>
+
             <div class="grid grid-cols-2 gap-2.5">
               <select id="modal-wilaya-select" class="bg-white border border-[#E5E5E5] focus:border-[#111111] px-2.5 py-2.5 text-xs focus:outline-none">
                 ${WILAYAS_58.map((w) => `<option value="${w.code}" ${w.code === appState.wilayaCode ? "selected" : ""}>${appState.lang === "ar" ? w.ar : w.fr}</option>`).join("")}
@@ -2881,24 +3004,29 @@
               <input id="chk-baladiya" data-checkout-field="baladiya" type="text" required value="${escapeHtml(appState.checkoutForm.baladiya)}" placeholder="${t("baladiya")} *" class="bg-white border border-[#E5E5E5] focus:border-[#111111] px-3 py-2.5 text-xs focus:outline-none" />
             </div>
 
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" data-deliv-mode="desk" class="py-2.5 px-3 text-[11px] font-semibold border flex items-center justify-between transition ${
-                appState.deliveryType === "desk" ? "bg-[#111111] text-white border-[#111111]" : "bg-white text-[#111111] border-[#E5E5E5]"
-              }">
-                <span>${t("stopDesk")}</span>
-                <span>${calcShippingFee(appState.wilayaCode, "desk", subtotal) === 0 ? "FREE" : formatDA(calcShippingFee(appState.wilayaCode, "desk", subtotal))}</span>
-              </button>
-              <button type="button" data-deliv-mode="home" class="py-2.5 px-3 text-[11px] font-semibold border flex items-center justify-between transition ${
-                appState.deliveryType === "home" ? "bg-[#111111] text-white border-[#111111]" : "bg-white text-[#111111] border-[#E5E5E5]"
-              }">
-                <span>${t("homeDelivery")}</span>
-                <span>${calcShippingFee(appState.wilayaCode, "home", subtotal) === 0 ? "FREE" : formatDA(calcShippingFee(appState.wilayaCode, "home", subtotal))}</span>
-              </button>
+            <div class="flex gap-2 items-center">
+              <input
+                id="checkout-promo-input"
+                type="text"
+                value="${escapeHtml(appState.promoInput || (appState.appliedPromo ? appState.appliedPromo.code : ""))}"
+                placeholder="${appState.lang === "ar" ? "كود الخصم (Code Promo)" : "Code Promo (ex: CODE10)"}"
+                class="flex-1 bg-white border border-[#E5E5E5] focus:border-[#111111] px-3 py-2 text-xs uppercase font-semibold focus:outline-none"
+              />
+              ${
+                appState.appliedPromo
+                  ? `<button type="button" data-action="remove-promo" class="px-3.5 py-2 border border-[#111111] text-[#111111] text-[11px] font-bold uppercase tracking-wider hover:bg-[#F5F4F0] transition">✕</button>`
+                  : `<button type="button" data-action="apply-promo" data-promo-subtotal="${subtotal}" class="px-4 py-2 bg-[#111111] text-white text-[11px] font-bold uppercase tracking-wider hover:opacity-85 transition">APPLY</button>`
+              }
             </div>
 
             <div class="bg-[#FAFAFA] border border-[#E5E5E5] p-3 space-y-1 text-xs">
               <div class="flex justify-between text-[#6B7280]"><span>${t("productPrice")}</span><span>${formatDA(subtotal)}</span></div>
-              <div class="flex justify-between text-[#6B7280]"><span>${t("deliveryFee")}</span><span>${shippingFee === 0 ? "FREE" : formatDA(shippingFee)}</span></div>
+              ${
+                discountAmount > 0
+                  ? `<div class="flex justify-between text-[#111111] font-semibold"><span>${appState.lang === "ar" ? `خصم (${escapeHtml(appState.appliedPromo.code)})` : `Code Promo (${escapeHtml(appState.appliedPromo.code)})`}</span><span>-${formatDA(discountAmount)}</span></div>`
+                  : ""
+              }
+              <div class="flex justify-between text-[#6B7280]"><span>${t("deliveryFee")}</span><span class="${shippingFee === 0 ? "font-semibold text-[#111111]" : ""}">${shippingFee === 0 ? t("freeShippingLabel") : formatDA(shippingFee)}</span></div>
               <div class="flex justify-between font-bold text-sm pt-1.5 border-t border-[#E5E5E5]"><span>${t("finalPrice")}</span><span>${formatDA(finalTotal)}</span></div>
             </div>
 
@@ -2910,7 +3038,76 @@
       `);
     }
 
-    function handleCheckoutModalSubmit() {
+    async function reserveAndDecrementStockAtomic(items) {
+      const rtdb = getFirebaseDb();
+      let conflictItem = null;
+
+      if (rtdb) {
+        try {
+          const result = await rtdb.ref("noir_studio/products").transaction((currentProducts) => {
+            if (!Array.isArray(currentProducts) || currentProducts.length === 0) {
+              return currentProducts;
+            }
+            const nextProducts = JSON.parse(JSON.stringify(currentProducts));
+            for (const item of items) {
+              const prod = nextProducts.find((p) => p.id === item.productId);
+              if (!prod) {
+                conflictItem = item;
+                return;
+              }
+              const available = getVariantStock(prod, item.colorName, item.size);
+              if (available < item.qty) {
+                conflictItem = { ...item, available };
+                return;
+              }
+              const key = `${item.colorName}|${item.size}`;
+              const nextStock = Math.max(0, available - item.qty);
+              if (!prod.variants) prod.variants = {};
+              prod.variants[key] = nextStock;
+              if (!prod.stockByColorAndSize) prod.stockByColorAndSize = {};
+              if (!prod.stockByColorAndSize[item.colorName]) prod.stockByColorAndSize[item.colorName] = { S: 0, M: 0, L: 0, XL: 0 };
+              prod.stockByColorAndSize[item.colorName][item.size] = nextStock;
+            }
+            return nextProducts;
+          });
+
+          if (!result.committed || conflictItem) {
+            return { ok: false, conflictItem };
+          }
+          if (Array.isArray(result.snapshot.val())) {
+            appState.products = result.snapshot.val().map(ensureProductPhotos);
+            try { window.localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(appState.products)); } catch {}
+          }
+          return { ok: true };
+        } catch (err) {
+          console.warn("Firebase stock transaction fallback:", err);
+        }
+      }
+
+      // Offline / fallback atomic local check
+      for (const item of items) {
+        const prod = appState.products.find((p) => p.id === item.productId);
+        const available = prod ? getVariantStock(prod, item.colorName, item.size) : 0;
+        if (!prod || available < item.qty) {
+          return { ok: false, conflictItem: { ...item, available } };
+        }
+      }
+      for (const item of items) {
+        const prod = appState.products.find((p) => p.id === item.productId);
+        const available = getVariantStock(prod, item.colorName, item.size);
+        const nextStock = Math.max(0, available - item.qty);
+        const key = `${item.colorName}|${item.size}`;
+        if (!prod.variants) prod.variants = {};
+        prod.variants[key] = nextStock;
+        if (!prod.stockByColorAndSize) prod.stockByColorAndSize = {};
+        if (!prod.stockByColorAndSize[item.colorName]) prod.stockByColorAndSize[item.colorName] = { S: 0, M: 0, L: 0, XL: 0 };
+        prod.stockByColorAndSize[item.colorName][item.size] = nextStock;
+      }
+      safeWrite(KEYS.PRODUCTS, appState.products);
+      return { ok: true };
+    }
+
+    async function handleCheckoutModalSubmit() {
       const firstName = appState.checkoutForm.firstName.trim();
       const lastName = appState.checkoutForm.lastName.trim();
       const phone = appState.checkoutForm.phone.trim();
@@ -2934,14 +3131,11 @@
         if (!prod) return;
         const activeColor = prod.colors[appState.previewColorIdx] || prod.colors[0];
         const stock = getVariantStock(prod, activeColor.nameFr, appState.previewSize);
-        if (stock <= 0) return;
+        if (stock <= 0) {
+          showToast(appState.lang === "ar" ? "عذراً، نفذت الكمية لهذا المقاس" : "Désolé, cette taille est épuisée.", true);
+          return;
+        }
         const qty = Math.min(stock, appState.previewQty);
-        const key = `${activeColor.nameFr}|${appState.previewSize}`;
-        const nextStock = Math.max(0, stock - qty);
-        prod.variants[key] = nextStock;
-        if (!prod.stockByColorAndSize) prod.stockByColorAndSize = {};
-        if (!prod.stockByColorAndSize[activeColor.nameFr]) prod.stockByColorAndSize[activeColor.nameFr] = { S: 0, M: 0, L: 0, XL: 0 };
-        prod.stockByColorAndSize[activeColor.nameFr][appState.previewSize] = nextStock;
         subtotal = prod.price * qty;
         orderItems = [{
           productId: prod.id,
@@ -2957,16 +3151,7 @@
         if (appState.cart.length === 0) return;
         orderItems = appState.cart.map((c) => {
           const prod = appState.products.find((p) => p.id === c.productId);
-          if (prod) {
-            const key = `${c.colorName}|${c.size}`;
-            const cur = getVariantStock(prod, c.colorName, c.size);
-            const nextStock = Math.max(0, cur - c.qty);
-            prod.variants[key] = nextStock;
-            if (!prod.stockByColorAndSize) prod.stockByColorAndSize = {};
-            if (!prod.stockByColorAndSize[c.colorName]) prod.stockByColorAndSize[c.colorName] = { S: 0, M: 0, L: 0, XL: 0 };
-            prod.stockByColorAndSize[c.colorName][c.size] = nextStock;
-            subtotal += prod.price * c.qty;
-          }
+          if (prod) subtotal += prod.price * c.qty;
           return {
             productId: c.productId,
             titleFr: prod ? prod.titleFr : "Article",
@@ -2978,11 +3163,38 @@
             costPrice: prod ? prod.costPrice : 0
           };
         });
+      }
+
+      const submitBtn = document.querySelector('#modal-checkout-form button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = appState.lang === "ar" ? "جاري التحقق من المخزون..." : "Vérification du stock...";
+      }
+
+      const stockLock = await reserveAndDecrementStockAtomic(orderItems);
+      if (!stockLock.ok) {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = t("confirmPlaceOrderBtn");
+        }
+        const cItem = stockLock.conflictItem;
+        const msg = appState.lang === "ar"
+          ? `عذراً، اشترى عميل آخر آخر قطعة متبقية (${cItem ? cItem.size : ""}). يرجى تحديث سلتك.`
+          : `Désolé, un autre acheteur vient de prendre la dernière pièce (${cItem ? `${cItem.colorName} / ${cItem.size}` : ""}). Stock insuffisant.`;
+        showToast(msg, true);
+        renderCurrentView();
+        return;
+      }
+
+      if (appState.checkoutContext.mode !== "direct") {
         appState.cart = [];
         safeWrite(KEYS.CART, appState.cart);
       }
 
-      const fee = calcShippingFee(appState.wilayaCode, appState.deliveryType, subtotal);
+      const discountAmount = computePromoDiscount(subtotal, appState.appliedPromo);
+      const discountedSubtotal = Math.max(0, subtotal - discountAmount);
+      const fee = calcShippingFee(appState.wilayaCode, appState.deliveryType, discountedSubtotal);
+      const usedPromoCode = discountAmount > 0 && appState.appliedPromo ? appState.appliedPromo.code : null;
 
       const newOrder = {
         id: "NS-" + Math.floor(3100 + Math.random() * 6800),
@@ -2991,19 +3203,25 @@
         phone,
         wilayaCode: appState.wilayaCode,
         baladiya,
-        deliveryType: appState.deliveryType,
+        deliveryType: appState.deliveryType === "desk" ? "Stop-Desk" : "Domicile",
         items: orderItems,
+        promoCode: usedPromoCode,
+        discountAmount,
+        shippingCost: fee,
         deliveryFee: fee,
-        totalPrice: subtotal + fee,
-        status: "Pending Confirmation",
+        totalPrice: discountedSubtotal + fee,
+        status: "En attente",
         buyerReceived: false,
         createdAt: new Date().toISOString().slice(0, 16).replace("T", " ")
       };
 
+      if (usedPromoCode) incrementPromoUsage(usedPromoCode);
+      appState.appliedPromo = null;
+      appState.promoInput = "";
+
       appState.orders.unshift(newOrder);
       appState.phoneLookup = phone;
 
-      safeWrite(KEYS.PRODUCTS, appState.products);
       safeWrite(KEYS.ORDERS, appState.orders);
 
       syncHeaderUI();
@@ -3312,14 +3530,19 @@
                 </div>
 
                 <div>
-                  <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-medium uppercase tracking-wider">
-                      ${t("sizeLabel")} <span class="font-bold">${escapeHtml(appState.previewSize)}</span>
-                      <span class="ms-2 text-[11px] ${variantStock > 0 ? "text-[#111111]" : "text-[#B91C1C]"}">
+                  <div class="flex items-center justify-between mb-2 gap-2">
+                    <span class="text-xs font-medium uppercase tracking-wider flex flex-wrap items-center gap-1.5">
+                      <span>${t("sizeLabel")} <span class="font-bold">${escapeHtml(appState.previewSize)}</span></span>
+                      <span class="text-[11px] ${variantStock > 0 ? "text-[#111111]" : "text-[#B91C1C]"}">
                         (${variantStock > 0 ? `${variantStock} ${t("inStock")}` : t("outOfStock")})
                       </span>
+                      ${
+                        variantStock === 1 || variantStock === 2
+                          ? `<span class="px-1.5 py-0.5 bg-[#111111] text-white text-[10px] font-bold uppercase tracking-wider">${t("lastPieces")}</span>`
+                          : ""
+                      }
                     </span>
-                    <button type="button" data-action="open-size-guide" class="text-xs underline text-[#111111] hover:opacity-60">
+                    <button type="button" data-action="open-size-guide" class="text-xs underline text-[#111111] hover:opacity-60 whitespace-nowrap">
                       ${t("sizeGuide")}
                     </button>
                   </div>
@@ -3328,21 +3551,26 @@
                     ${["S", "M", "L", "XL"]
                       .map((sz) => {
                         const szStock = getVariantStock(prod, activeColor.nameFr, sz);
-                        const selected = appState.previewSize === sz;
+                        const selected = appState.previewSize === sz && szStock > 0;
                         return `
                           <button
                             type="button"
                             data-size-choice="${sz}"
-                            ${szStock <= 0 ? "disabled" : ""}
-                            class="py-2.5 text-xs font-semibold border transition ${
+                            ${szStock <= 0 ? 'disabled style="opacity: 0.35; text-decoration: line-through; pointer-events: none;"' : ""}
+                            class="py-2.5 text-xs font-semibold border transition relative ${
                               selected
                                 ? "bg-[#111111] text-white border-[#111111]"
                                 : szStock > 0
                                 ? "bg-white text-[#111111] border-[#E5E5E5] hover:border-[#111111]"
-                                : "bg-[#FAFAFA] text-[#9CA3AF] border-[#E5E5E5] line-through cursor-not-allowed"
+                                : "bg-[#FAFAFA] text-[#9CA3AF] border-[#E5E5E5] cursor-not-allowed"
                             }"
                           >
-                            ${sz}
+                            <span>${sz}</span>
+                            ${
+                              szStock === 1 || szStock === 2
+                                ? `<span class="block text-[9px] font-medium tracking-tight opacity-80">${t("lastPieces")}</span>`
+                                : ""
+                            }
                           </button>
                         `;
                       })
@@ -3480,32 +3708,118 @@
       `;
     }
 
+    function computeRecommendedSize(heightCm, weightKg, fitPref) {
+      const h = Number(heightCm || 0);
+      const w = Number(weightKg || 0);
+      if (!h || !w || h < 140 || w < 40) return null;
+      let idx = 1; // M default
+      if (w < 64 && h < 174) idx = 0; // S
+      else if (w < 75 && h < 181) idx = 1; // M
+      else if (w < 86 && h < 188) idx = 2; // L
+      else if (w < 98 && h < 194) idx = 3; // XL
+      else idx = 4; // XXL
+      if (fitPref === "oversized" && idx < 4) idx += 1;
+      return ["S", "M", "L", "XL", "XXL"][idx];
+    }
+
+    function updateSizeGuideFitFinder() {
+      const hInput = document.getElementById("fit-height-cm");
+      const wInput = document.getElementById("fit-weight-kg");
+      const fitPref = appState.fitFinderPref || "regular";
+      const rec = computeRecommendedSize(hInput ? hInput.value : 0, wInput ? wInput.value : 0, fitPref);
+      const resultBox = document.getElementById("fit-finder-result");
+      if (resultBox) {
+        resultBox.innerHTML = rec
+          ? `<span class="inline-block px-3 py-1 bg-[#111111] text-white text-xs font-bold uppercase tracking-wider">${
+              appState.lang === "ar" ? `المقاس المناسب: ${rec}` : `Taille recommandée : ${rec}`
+            } (${fitPref === "oversized" ? "Oversized Fit" : "Regular Fit"})</span>`
+          : `<span class="text-[11px] text-[#6B7280]">${
+              appState.lang === "ar"
+                ? "أدخل الطول (سم) والوزن (كغ) لمعرفة مقاسك."
+                : "Entrez votre taille (cm) et poids (kg) pour obtenir votre recommandation."
+            }</span>`;
+      }
+      ["S", "M", "L", "XL", "XXL"].forEach((sz) => {
+        const row = document.getElementById(`size-guide-row-${sz}`);
+        if (!row) return;
+        if (rec === sz) {
+          row.className = "border-b border-[#E5E5E5] bg-[#111111] text-white font-bold transition";
+        } else {
+          row.className = "border-b border-[#E5E5E5] bg-white text-[#111111] transition";
+        }
+      });
+    }
+
     function openSizeGuideModal() {
+      if (!appState.fitFinderPref) appState.fitFinderPref = "regular";
+      const rows = [
+        { sz: "S", chest: 55, shoulder: 49, length: 70 },
+        { sz: "M", chest: 58, shoulder: 51, length: 72 },
+        { sz: "L", chest: 61, shoulder: 53, length: 74 },
+        { sz: "XL", chest: 64, shoulder: 55, length: 76 },
+        { sz: "XXL", chest: 67, shoulder: 57, length: 78 }
+      ];
       openModal(`
         <div class="space-y-4">
           <div class="flex items-center justify-between border-b border-[#E5E5E5] pb-3">
-            <h3 class="text-sm font-bold uppercase tracking-widest">${t("sizeGuide")} — BLACK CODE</h3>
+            <h3 class="text-xs sm:text-sm font-bold uppercase tracking-widest">${t("sizeGuide")} — BLACK CODE</h3>
             <button type="button" data-action="close-modal" aria-label="Close" class="w-8 h-8 border border-[#E5E5E5] flex items-center justify-center text-sm hover:border-[#111111] transition">✕</button>
           </div>
           <p class="text-xs text-[#6B7280]">
-            ${appState.lang === "ar" ? "القياسات بالسنتيمتر (سم). العارض طوله 184 سم ويرتدي مقاس L." : "Flat garment measurements in centimeters (cm). Studio male model is 184 cm and wears size L."}
+            ${appState.lang === "ar" ? "القياسات بالسنتيمتر (سم). العارض طوله 184 سم ويرتدي مقاس L." : "Mesures à plat en centimètres (cm). Le mannequin mesure 184 cm et porte la taille L."}
           </p>
           <table class="w-full text-xs text-center border border-[#E5E5E5]">
             <thead class="bg-[#F5F4F0] font-bold uppercase">
               <tr>
                 <th class="py-2.5 border-b border-[#E5E5E5]">Size</th>
-                <th class="py-2.5 border-b border-[#E5E5E5]">Chest (cm)</th>
-                <th class="py-2.5 border-b border-[#E5E5E5]">Length (cm)</th>
-                <th class="py-2.5 border-b border-[#E5E5E5]">Shoulder (cm)</th>
+                <th class="py-2.5 border-b border-[#E5E5E5]">${appState.lang === "ar" ? "الصدر (سم)" : "Chest / Poitrine (cm)"}</th>
+                <th class="py-2.5 border-b border-[#E5E5E5]">${appState.lang === "ar" ? "الأكتاف (سم)" : "Shoulder / Épaules (cm)"}</th>
+                <th class="py-2.5 border-b border-[#E5E5E5]">${appState.lang === "ar" ? "الطول (سم)" : "Length / Longueur (cm)"}</th>
               </tr>
             </thead>
             <tbody>
-              <tr class="border-b border-[#E5E5E5]"><td class="py-2 font-bold">S</td><td>55</td><td>70</td><td>49</td></tr>
-              <tr class="border-b border-[#E5E5E5]"><td class="py-2 font-bold">M</td><td>58</td><td>72</td><td>51</td></tr>
-              <tr class="border-b border-[#E5E5E5]"><td class="py-2 font-bold">L</td><td>61</td><td>74</td><td>53</td></tr>
-              <tr><td class="py-2 font-bold">XL</td><td>64</td><td>76</td><td>55</td></tr>
+              ${rows
+                .map(
+                  (r) => `
+                  <tr id="size-guide-row-${r.sz}" class="border-b border-[#E5E5E5] bg-white text-[#111111] transition">
+                    <td class="py-2 font-bold">${r.sz}</td>
+                    <td>${r.chest}</td>
+                    <td>${r.shoulder}</td>
+                    <td>${r.length}</td>
+                  </tr>
+                `
+                )
+                .join("")}
             </tbody>
           </table>
+
+          <div class="bg-[#FAFAFA] border border-[#E5E5E5] p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#111111]">
+                ${appState.lang === "ar" ? "حاسبة المقاس (Fit Finder)" : "Fit Finder Interactif"}
+              </span>
+              <div class="inline-flex border border-[#E5E5E5] bg-white p-0.5 text-[10px] font-semibold">
+                <button type="button" data-fit-pref="regular" class="px-2 py-1 transition ${appState.fitFinderPref === "regular" ? "bg-[#111111] text-white" : "text-[#111111]"}">Regular Fit</button>
+                <button type="button" data-fit-pref="oversized" class="px-2 py-1 transition ${appState.fitFinderPref === "oversized" ? "bg-[#111111] text-white" : "text-[#111111]"}">Oversized Fit</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[10px] uppercase tracking-wider text-[#6B7280] mb-1">${appState.lang === "ar" ? "الطول (سم)" : "Height / Taille (cm)"}</label>
+                <input id="fit-height-cm" type="number" min="140" max="220" placeholder="178" class="w-full bg-white border border-[#E5E5E5] focus:border-[#111111] px-2.5 py-2 text-xs focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[10px] uppercase tracking-wider text-[#6B7280] mb-1">${appState.lang === "ar" ? "الوزن (كغ)" : "Weight / Poids (kg)"}</label>
+                <input id="fit-weight-kg" type="number" min="40" max="160" placeholder="75" class="w-full bg-white border border-[#E5E5E5] focus:border-[#111111] px-2.5 py-2 text-xs focus:outline-none" />
+              </div>
+            </div>
+            <div id="fit-finder-result" class="pt-0.5">
+              <span class="text-[11px] text-[#6B7280]">
+                ${appState.lang === "ar" ? "أدخل الطول (سم) والوزن (كغ) لمعرفة مقاسك." : "Entrez votre taille (cm) et poids (kg) pour obtenir votre recommandation."}
+              </span>
+            </div>
+          </div>
+
           <button type="button" data-action="close-modal" class="w-full py-2.5 bg-[#111111] text-white text-xs font-semibold uppercase tracking-widest">OK</button>
         </div>
       `);
@@ -3557,7 +3871,7 @@
       `);
     }
 
-    function handleDirectOrderSubmit(formEl) {
+    async function handleDirectOrderSubmit(formEl) {
       const productId = formEl.getAttribute("data-product-id");
       const prod = appState.products.find((p) => p.id === productId);
       if (!prod) return;
@@ -3579,9 +3893,30 @@
       const qty = appState.previewQty;
       const itemSubtotal = prod.price * qty;
       const fee = calcShippingFee(appState.wilayaCode, appState.deliveryType, itemSubtotal);
+      const orderItems = [
+        {
+          productId: prod.id,
+          titleFr: prod.titleFr,
+          titleAr: prod.titleAr,
+          colorName: activeColor.nameFr,
+          size: appState.previewSize,
+          qty,
+          price: prod.price,
+          costPrice: prod.costPrice
+        }
+      ];
 
-      const key = `${activeColor.nameFr}|${appState.previewSize}`;
-      prod.variants[key] = Math.max(0, stock - qty);
+      const stockLock = await reserveAndDecrementStockAtomic(orderItems);
+      if (!stockLock.ok) {
+        showToast(
+          appState.lang === "ar"
+            ? "عذراً، اشترى عميل آخر آخر قطعة متبقية من هذا المقاس."
+            : "Désolé, un autre acheteur vient de prendre la dernière pièce de cette taille.",
+          true
+        );
+        renderCurrentView();
+        return;
+      }
 
       const newOrder = {
         id: "NS-" + Math.floor(3100 + Math.random() * 6800),
@@ -3590,19 +3925,9 @@
         phone,
         wilayaCode: appState.wilayaCode,
         baladiya,
-        deliveryType: appState.deliveryType,
-        items: [
-          {
-            productId: prod.id,
-            titleFr: prod.titleFr,
-            titleAr: prod.titleAr,
-            colorName: activeColor.nameFr,
-            size: appState.previewSize,
-            qty,
-            price: prod.price,
-            costPrice: prod.costPrice
-          }
-        ],
+        deliveryType: appState.deliveryType === "desk" ? "Stop-Desk" : "Domicile",
+        items: orderItems,
+        shippingCost: fee,
         deliveryFee: fee,
         totalPrice: itemSubtotal + fee,
         status: "Pending Confirmation",
@@ -3613,7 +3938,6 @@
       appState.orders.unshift(newOrder);
       appState.phoneLookup = phone;
 
-      safeWrite(KEYS.PRODUCTS, appState.products);
       safeWrite(KEYS.ORDERS, appState.orders);
 
       syncHeaderUI();
@@ -3643,11 +3967,30 @@
     /*************************************************************************
      * 8. MY ORDERS PAGE (Phone Lookup + 'I RECEIVED MY ORDER' Sync)
      *************************************************************************/
+    function getOrderTimelineStep(ord) {
+      const s = String(ord.status || "").toLowerCase();
+      if (s === "returned" || s === "rejected" || s === "annulée" || s === "cancelled") return -1;
+      if (ord.buyerReceived || s === "delivered" || s === "livrée") return 3;
+      if (s === "expédiée" || s === "shipped") return 2;
+      if (s === "confirmed / shipping" || s === "confirmed" || s === "confirmée") return 1;
+      return 0;
+    }
+
     function renderMyOrdersView() {
-      const q = normalizePhone(appState.phoneLookup);
-      const list = q
-        ? appState.orders.filter((o) => normalizePhone(o.phone).includes(q))
+      const rawQ = String(appState.phoneLookup || "").trim().toLowerCase();
+      const phoneQ = normalizePhone(appState.phoneLookup);
+      const list = rawQ
+        ? appState.orders.filter(
+            (o) =>
+              (phoneQ && normalizePhone(o.phone).includes(phoneQ)) ||
+              String(o.id || "").toLowerCase().includes(rawQ)
+          )
         : appState.orders;
+
+      const steps =
+        appState.lang === "ar"
+          ? ["قيد الانتظار", "مؤكدة", "تم الشحن", "تم التوصيل"]
+          : ["En attente", "Confirmée", "Expédiée", "Livrée"];
 
       return `
         <div class="animate-view max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6">
@@ -3665,8 +4008,8 @@
               id="my-orders-phone-input"
               type="text"
               value="${escapeHtml(appState.phoneLookup)}"
-              placeholder="${t("phoneSearchPlaceholder")}"
-              class="border border-[#E5E5E5] focus:border-[#111111] px-3.5 py-2.5 text-xs focus:outline-none w-full sm:w-72"
+              placeholder="${appState.lang === "ar" ? "رقم الهاتف (0550...) أو رقم الطلب (NS-...)" : "Téléphone (0550...) ou N° Commande (NS-...)"}"
+              class="border border-[#E5E5E5] focus:border-[#111111] px-3.5 py-2.5 text-xs focus:outline-none w-full sm:w-80"
             />
           </div>
 
@@ -3674,13 +4017,32 @@
             ${
               list.length === 0
                 ? `<div class="border border-[#E5E5E5] p-12 text-center text-xs text-[#6B7280]">
-                    No orders found.
+                    ${appState.lang === "ar" ? "لا توجد طلبات مطابقة." : "Aucune commande trouvée."}
                   </div>`
                 : list
                     .map((ord) => {
                       const w = getWilaya(ord.wilayaCode);
-                      const isDelivered = Boolean(ord.buyerReceived || ord.status === "Delivered" || ord.status === "delivered");
-                      const isReturned = ord.status === "Returned" || ord.status === "rejected";
+                      const stepIdx = getOrderTimelineStep(ord);
+                      const isDelivered = stepIdx === 3;
+                      const isCancelled = stepIdx === -1;
+
+                      const timelineHtml = isCancelled
+                        ? `<div class="px-3 py-2 bg-[#B91C1C]/10 border border-[#B91C1C]/30 text-[#B91C1C] text-xs font-bold uppercase tracking-wider">
+                            ${appState.lang === "ar" ? "ملغاة / مسترجعة" : "Annulée / Retournée"}
+                          </div>`
+                        : `<div class="grid grid-cols-4 gap-1.5 pt-1">
+                            ${steps
+                              .map((label, idx) => {
+                                const active = idx <= stepIdx;
+                                return `
+                                  <div class="space-y-1.5">
+                                    <div class="h-1.5 w-full ${active ? "bg-[#111111]" : "bg-[#E5E5E5]"}"></div>
+                                    <div class="text-[10px] sm:text-[11px] font-semibold leading-tight ${active ? "text-[#111111]" : "text-[#9CA3AF]"}">${label}</div>
+                                  </div>
+                                `;
+                              })
+                              .join("")}
+                          </div>`;
 
                       const stackedItemsHtml = (ord.items || [])
                         .map((it) => {
@@ -3705,14 +4067,21 @@
                             <div class="flex flex-wrap items-center gap-2">
                               <span class="bg-[#111111] text-white text-xs font-bold px-2 py-0.5">${escapeHtml(ord.id)}</span>
                               <span class="text-[11px] font-semibold px-2.5 py-0.5 bg-[#F5F4F0] border border-[#E5E5E5] uppercase">
-                                ${escapeHtml(isDelivered ? "Delivered" : ord.status)}
+                                ${escapeHtml(isCancelled ? (appState.lang === "ar" ? "ملغاة" : "Annulée") : steps[stepIdx])}
                               </span>
+                              ${
+                                ord.promoCode
+                                  ? `<span class="text-[10px] font-bold px-2 py-0.5 bg-[#111111] text-white uppercase">${escapeHtml(ord.promoCode)} (-${formatDA(ord.discountAmount || 0)})</span>`
+                                  : ""
+                              }
                             </div>
                             <span class="text-xs text-[#6B7280]">${escapeHtml(ord.createdAt)}</span>
                           </div>
 
+                          ${timelineHtml}
+
                           <div class="text-xs sm:text-sm font-semibold text-[#111111]">
-                            ${escapeHtml(ord.firstName)} ${escapeHtml(ord.lastName)} • ${appState.lang === "ar" ? w.ar : w.fr} (${escapeHtml(ord.baladiya)} — ${ord.deliveryType === "desk" ? "Stop Desk" : "Domicile"})
+                            ${escapeHtml(ord.firstName)} ${escapeHtml(ord.lastName)} • ${appState.lang === "ar" ? w.ar : w.fr} (${escapeHtml(ord.baladiya)} — ${ord.deliveryType === "desk" || ord.deliveryType === "Stop-Desk" ? "Stop-Desk" : "Domicile"})
                           </div>
 
                           <div class="divide-y divide-[#E5E5E5] border-t border-b border-[#E5E5E5]">
@@ -3721,7 +4090,7 @@
 
                           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                             <div class="space-y-0.5">
-                              <div class="text-[11px] text-[#6B7280]">${t("deliveryFee")}: ${ord.deliveryFee === 0 ? "FREE" : formatDA(ord.deliveryFee || 0)}</div>
+                              <div class="text-[11px] text-[#6B7280]">${t("deliveryFee")}: ${(ord.shippingCost ?? ord.deliveryFee ?? 0) === 0 ? t("freeShippingLabel") : formatDA(ord.shippingCost ?? ord.deliveryFee ?? 0)}</div>
                               <div class="text-sm font-bold text-[#111111]">${t("finalPrice")}: ${formatDA(ord.totalPrice)}</div>
                             </div>
 
@@ -3731,9 +4100,9 @@
                                   ? `<span class="inline-block px-4 py-2.5 bg-[#111111] text-white text-xs font-bold uppercase tracking-wider">
                                       ${t("receivedDoneBadge")}
                                     </span>`
-                                  : isReturned
+                                  : isCancelled
                                   ? `<span class="inline-block px-4 py-2.5 bg-[#B91C1C]/10 text-[#B91C1C] text-xs font-bold uppercase">
-                                      Returned
+                                      ${appState.lang === "ar" ? "ملغاة" : "Annulée"}
                                     </span>`
                                   : `<button type="button" data-confirm-received="${escapeHtml(ord.id)}" class="w-full sm:w-auto px-5 py-2.5 bg-[#111111] text-white text-xs font-bold uppercase tracking-widest hover:opacity-85 transition">
                                       ${t("iReceivedBtn")}
@@ -4062,6 +4431,14 @@
           }
         } else if (action === "preview-whatsapp") {
           openWhatsAppForPreview(actionEl.getAttribute("data-product-id"));
+        } else if (action === "apply-promo") {
+          const inputEl = document.getElementById("checkout-promo-input");
+          const sub = Number(actionEl.getAttribute("data-promo-subtotal") || 0);
+          applyPromoCode(inputEl ? inputEl.value : "", sub);
+        } else if (action === "remove-promo") {
+          appState.appliedPromo = null;
+          appState.promoInput = "";
+          openCheckoutModal(appState.checkoutContext.mode, appState.checkoutContext.productId);
         } else if (action === "dismiss-toast") {
           actionEl.parentElement.remove();
         }
@@ -4069,6 +4446,16 @@
 
       if (e.target.id === "modal-overlay") closeModal();
       if (e.target.id === "search-spotlight-overlay") closeSpotlightSearch();
+
+      const fitBtn = e.target.closest("[data-fit-pref]");
+      if (fitBtn) {
+        appState.fitFinderPref = fitBtn.getAttribute("data-fit-pref");
+        document.querySelectorAll("[data-fit-pref]").forEach((btn) => {
+          const active = btn.getAttribute("data-fit-pref") === appState.fitFinderPref;
+          btn.className = `px-2 py-1 transition ${active ? "bg-[#111111] text-white" : "text-[#111111]"}`;
+        });
+        updateSizeGuideFitFinder();
+      }
     });
 
     document.addEventListener("keydown", (e) => {
@@ -4079,6 +4466,8 @@
       if (e.target.hasAttribute("data-checkout-field")) {
         const field = e.target.getAttribute("data-checkout-field");
         appState.checkoutForm[field] = e.target.value;
+      } else if (e.target.id === "fit-height-cm" || e.target.id === "fit-weight-kg") {
+        updateSizeGuideFitFinder();
       } else if (e.target.id === "spotlight-search-input") {
         appState.searchQuery = e.target.value.trim().toLowerCase();
         const hdrInput = document.getElementById("store-search-input");
