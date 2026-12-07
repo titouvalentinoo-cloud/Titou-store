@@ -213,7 +213,7 @@
         width: 100%;
         height: 100%;
         object-fit: cover;
-        object-position: 22% 15% !important;
+        object-position: 0% 15% !important;
         will-change: object-position, transform;
         transition: none !important;
         display: block;
@@ -5217,7 +5217,7 @@
             }
             if (heroImg && (Math.abs(currentPan - lastPanApplied) > 0.0005 || lastPanApplied === -1)) {
               lastPanApplied = currentPan;
-              const posX = currentPan >= 0.999 ? 64 : 22 + (currentPan * 42);
+              const posX = currentPan >= 0.999 ? 64 : currentPan * 64;
               heroImg.style.setProperty("object-position", `${posX.toFixed(2)}% 15%`, "important");
             }
             heroContent.style.transform = "none";
