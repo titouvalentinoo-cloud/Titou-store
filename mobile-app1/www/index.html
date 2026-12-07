@@ -147,10 +147,9 @@
     }
     .hero-media {
       position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 34%;
-      width: 66%;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       z-index: 1;
       overflow: hidden;
     }
@@ -158,7 +157,7 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: 45% 14%;
+      object-position: 64% 14%;
       display: block;
     }
     .hero-fade-overlay {
@@ -166,16 +165,16 @@
       inset: 0;
       z-index: 2;
       pointer-events: none;
-      background: linear-gradient(90deg, #EAE7E0 0%, rgba(234, 231, 224, 0.82) 8%, rgba(234, 231, 224, 0.35) 18%, rgba(234, 231, 224, 0) 26%);
+      background: linear-gradient(90deg, rgba(234, 231, 224, 0.94) 0%, rgba(234, 231, 224, 0.85) 28%, rgba(234, 231, 224, 0.42) 44%, rgba(234, 231, 224, 0) 56%);
     }
     .hero-content {
-      position: absolute;
-      left: 39%;
-      transform: translateX(-50%);
+      position: relative;
       z-index: 3;
       background: transparent !important;
       width: 44%;
-      max-width: 520px;
+      max-width: min(500px, 44vw);
+      margin-left: clamp(24px, 5vw, 80px);
+      padding: 32px 16px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -189,22 +188,15 @@
         max-height: none;
         height: auto;
       }
-      .hero-media {
-        left: 0;
-        width: 100%;
-      }
       .hero-bg-img {
-        object-position: 64% 14%;
+        object-position: 68% 14%;
       }
       .hero-fade-overlay {
-        background: rgba(234, 231, 224, 0.82);
+        background: rgba(234, 231, 224, 0.84);
       }
       .hero-content {
-        position: relative;
-        left: auto;
-        transform: none;
-        width: 90%;
-        max-width: 90%;
+        width: 92%;
+        max-width: 92%;
         margin: 0 auto;
         padding: 36px 16px;
       }
@@ -269,13 +261,14 @@
       stroke: var(--text-primary);
     }
 
-    /* Smart Auto-Hiding & Collapsing Header */
+    /* Smart Auto-Hiding & Collapsing Header (GPU-only) */
     #main-site-header {
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease, box-shadow 0.25s ease;
+      transform: translate3d(0, 0, 0);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform;
     }
     #main-site-header.header-hidden {
-      transform: translateY(-100%);
+      transform: translate3d(0, -100%, 0);
     }
     #main-header-row {
       transition: min-height 0.28s ease, padding 0.28s ease;
@@ -325,9 +318,11 @@
     .hero-content,
     .hero-content * {
       transition: none !important;
+      animation: none !important;
     }
     .hero-content {
       will-change: transform, opacity;
+      backface-visibility: hidden;
     }
   </style>
 </head>
@@ -5050,20 +5045,19 @@
 
     function initLuxuryScrollMotion() {
       let lastScrollY = window.scrollY || 0;
-      let ticking = false;
+      let headerTicking = false;
 
-      const updateOnScroll = () => {
-        ticking = false;
+      const updateHeaderOnScroll = () => {
+        headerTicking = false;
         const y = window.scrollY || 0;
         const header = document.getElementById("main-site-header");
-
-        const modalOpen = !document.getElementById("modal-overlay")?.classList.contains("hidden");
-        const navOpen = !document.getElementById("nav-drawer-backdrop")?.classList.contains("hidden");
-        const cartOpen = !document.getElementById("cart-drawer-backdrop")?.classList.contains("hidden");
-        const spotOpen = !document.getElementById("search-spotlight-overlay")?.classList.contains("hidden");
-        const searchFocused = document.activeElement && (document.activeElement.id === "store-search-input" || document.activeElement.id === "spotlight-search-input");
-
         if (header) {
+          const modalOpen = !document.getElementById("modal-overlay")?.classList.contains("hidden");
+          const navOpen = !document.getElementById("nav-drawer-backdrop")?.classList.contains("hidden");
+          const cartOpen = !document.getElementById("cart-drawer-backdrop")?.classList.contains("hidden");
+          const spotOpen = !document.getElementById("search-spotlight-overlay")?.classList.contains("hidden");
+          const searchFocused = document.activeElement && (document.activeElement.id === "store-search-input" || document.activeElement.id === "spotlight-search-input");
+
           if (y > 40) header.classList.add("header-compact");
           else header.classList.remove("header-compact");
 
@@ -5075,30 +5069,56 @@
             header.classList.remove("header-hidden");
           }
         }
-
-        const hero = document.querySelector(".hero-section");
-        const heroContent = document.querySelector(".hero-content");
-        if (hero && heroContent) {
-          const heroHeight = hero.offsetHeight || 600;
-          const progress = Math.min(Math.max(y / (heroHeight * 0.75), 0), 1);
-          const translateY = -(progress * 45);
-          const opacity = 1 - progress;
-          const isDesktop = window.innerWidth > 768;
-          heroContent.style.transform = isDesktop
-            ? `translate3d(-50%, ${translateY.toFixed(2)}px, 0)`
-            : `translate3d(0, ${translateY.toFixed(2)}px, 0)`;
-          heroContent.style.opacity = opacity.toFixed(3);
-        }
-
         lastScrollY = y;
       };
 
       window.addEventListener("scroll", () => {
-        if (!ticking) {
-          ticking = true;
-          window.requestAnimationFrame(updateOnScroll);
+        if (!headerTicking) {
+          headerTicking = true;
+          window.requestAnimationFrame(updateHeaderOnScroll);
         }
       }, { passive: true });
+
+      // Continuous LERP damping loop for 60/120fps hero text parallax + opacity
+      let cachedHeroSection = document.querySelector(".hero-section");
+      let heroHeight = (cachedHeroSection && cachedHeroSection.offsetHeight) || 600;
+      let current = 0;
+      let lastApplied = -1;
+
+      window.addEventListener("resize", () => {
+        const hs = document.querySelector(".hero-section");
+        if (hs) {
+          cachedHeroSection = hs;
+          heroHeight = hs.offsetHeight || 600;
+        }
+      }, { passive: true });
+
+      function tickHeroLerp() {
+        const heroContent = document.querySelector(".hero-content");
+        if (heroContent) {
+          if (!cachedHeroSection || !cachedHeroSection.isConnected) {
+            cachedHeroSection = document.querySelector(".hero-section");
+            heroHeight = (cachedHeroSection && cachedHeroSection.offsetHeight) || 600;
+            lastApplied = -1;
+          }
+          const target = Math.min(Math.max((window.scrollY || 0) / (heroHeight * 0.7), 0), 1);
+          const diff = target - current;
+          if (Math.abs(diff) > 0.0005) {
+            current += diff * 0.14;
+          } else {
+            current = target;
+          }
+          if (Math.abs(current - lastApplied) > 0.0005 || lastApplied === -1) {
+            lastApplied = current;
+            const translateY = -(current * 40);
+            const opacity = 1 - current;
+            heroContent.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0)`;
+            heroContent.style.opacity = opacity.toFixed(3);
+          }
+        }
+        window.requestAnimationFrame(tickHeroLerp);
+      }
+      window.requestAnimationFrame(tickHeroLerp);
     }
 
     window.addEventListener("DOMContentLoaded", () => {
