@@ -186,32 +186,56 @@
     }
     @media (max-width: 768px) {
       .hero-section {
+        position: relative;
+        width: 100%;
+        height: 78vh;
+        min-height: 540px;
+        max-height: 680px;
+        overflow: hidden;
         display: flex;
-        flex-direction: column;
         align-items: center;
-        justify-content: flex-start;
-        min-height: auto;
-        height: auto;
-        max-height: none;
+        justify-content: center;
         background: #EAE7E0;
+      }
+      .hero-media {
+        position: absolute !important;
+        inset: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        z-index: 1;
         overflow: hidden;
       }
+      .hero-fade-overlay {
+        display: none !important;
+      }
+      .hero-bg-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 12% 15%;
+        will-change: object-position, transform;
+        transition: none !important;
+        display: block;
+      }
       .hero-content {
-        order: 1;
         position: relative !important;
         left: auto !important;
         right: auto !important;
         transform: none;
+        z-index: 3;
+        width: calc(100% - 28px) !important;
+        max-width: 420px !important;
         margin: 0 auto !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        padding: 34px 20px 26px 20px !important;
+        padding: 36px 22px !important;
         box-sizing: border-box !important;
         display: flex;
         flex-direction: column;
         align-items: center;
         text-align: center;
-        z-index: 3;
+        background: rgba(238, 235, 229, 0.72) !important;
+        backdrop-filter: blur(2px);
+        -webkit-backdrop-filter: blur(2px);
       }
       .hero-content > span {
         font-size: 10px !important;
@@ -241,26 +265,6 @@
         padding: 13px 26px !important;
         font-size: 11px !important;
         letter-spacing: 0.16em !important;
-      }
-      .hero-media {
-        order: 2;
-        position: relative !important;
-        left: 0 !important;
-        top: auto !important;
-        bottom: auto !important;
-        width: 100% !important;
-        height: 340px !important;
-        overflow: hidden;
-      }
-      .hero-fade-overlay {
-        display: none !important;
-      }
-      .hero-bg-img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        object-position: 68% 12%;
-        display: block;
       }
     }
     :root {
@@ -5186,27 +5190,56 @@
         }
       }, { passive: true });
 
+      let currentPan = 0;
+      let lastPanApplied = -1;
+
       function tickHeroLerp() {
         const heroContent = document.querySelector(".hero-content");
+        const heroImg = document.querySelector(".hero-bg-img");
         if (heroContent) {
           if (!cachedHeroSection || !cachedHeroSection.isConnected) {
             cachedHeroSection = document.querySelector(".hero-section");
             heroHeight = (cachedHeroSection && cachedHeroSection.offsetHeight) || 600;
             lastApplied = -1;
+            lastPanApplied = -1;
           }
-          const target = Math.min(Math.max((window.scrollY || 0) / (heroHeight * 0.7), 0), 1);
-          const diff = target - current;
-          if (Math.abs(diff) > 0.0005) {
-            current += diff * 0.14;
+
+          if (window.innerWidth <= 768) {
+            // Mobile-only 60fps LERP horizontal image pan (12% -> 84%)
+            const targetPan = Math.min(Math.max((window.scrollY || 0) / (heroHeight * 0.65), 0), 1);
+            const panDiff = targetPan - currentPan;
+            if (Math.abs(panDiff) > 0.0005) {
+              currentPan += panDiff * 0.14;
+            } else {
+              currentPan = targetPan;
+            }
+            if (heroImg && (Math.abs(currentPan - lastPanApplied) > 0.0005 || lastPanApplied === -1)) {
+              lastPanApplied = currentPan;
+              const panX = 12 + currentPan * (84 - 12);
+              heroImg.style.objectPosition = `${panX.toFixed(2)}% 15%`;
+            }
+            heroContent.style.transform = "none";
+            heroContent.style.opacity = "1";
           } else {
-            current = target;
-          }
-          if (Math.abs(current - lastApplied) > 0.0005 || lastApplied === -1) {
-            lastApplied = current;
-            const translateY = -(current * 40);
-            const opacity = 1 - current;
-            heroContent.style.transform = window.innerWidth > 768 ? `translate3d(-50%, ${translateY.toFixed(2)}px, 0)` : `translate3d(0, ${translateY.toFixed(2)}px, 0)`;
-            heroContent.style.opacity = opacity.toFixed(3);
+            // Desktop (> 768px) unchanged fade-up parallax
+            if (heroImg && heroImg.style.objectPosition) {
+              heroImg.style.objectPosition = "";
+              lastPanApplied = -1;
+            }
+            const target = Math.min(Math.max((window.scrollY || 0) / (heroHeight * 0.7), 0), 1);
+            const diff = target - current;
+            if (Math.abs(diff) > 0.0005) {
+              current += diff * 0.14;
+            } else {
+              current = target;
+            }
+            if (Math.abs(current - lastApplied) > 0.0005 || lastApplied === -1) {
+              lastApplied = current;
+              const translateY = -(current * 40);
+              const opacity = 1 - current;
+              heroContent.style.transform = `translate3d(-50%, ${translateY.toFixed(2)}px, 0)`;
+              heroContent.style.opacity = opacity.toFixed(3);
+            }
           }
         }
         window.requestAnimationFrame(tickHeroLerp);
