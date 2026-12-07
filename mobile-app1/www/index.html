@@ -142,6 +142,8 @@
       align-items: center;
       background-color: #EAE7E0;
       border-bottom: 1px solid #E5E5E5;
+      opacity: 1;
+      visibility: visible;
     }
     .hero-media {
       position: absolute;
@@ -178,6 +180,8 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
+      opacity: 1;
+      visibility: visible;
     }
     @media (max-width: 768px) {
       .hero-section {
@@ -3013,9 +3017,6 @@
           ? getAvatarSvg(appState.authSession.avatarId || "avatar-3")
           : '<svg class="w-5 h-5 stroke-[#111111]" fill="none" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>';
       }
-      if (profDot) {
-        profDot.style.backgroundColor = isSignedIn ? "#15803D" : "#111111";
-      }
 
       const dot = document.getElementById("orders-indicator-dot");
       if (appState.orders.length > 0) dot.classList.remove("hidden");
@@ -5074,15 +5075,20 @@
         const hero = document.querySelector(".hero-section");
         const heroContent = document.querySelector(".hero-content");
         if (hero && heroContent) {
-          const heroH = hero.offsetHeight || 540;
-          const progress = Math.min(1, Math.max(0, y / (heroH * 0.75)));
-          const offsetY = Math.round(progress * 48);
-          const opacity = Math.max(0, 1 - progress * 1.15);
-          const isDesktop = window.innerWidth > 768;
-          heroContent.style.transform = isDesktop
-            ? `translate3d(-50%, -${offsetY}px, 0)`
-            : `translate3d(0, -${offsetY}px, 0)`;
-          heroContent.style.opacity = String(opacity);
+          if (y <= 2) {
+            heroContent.style.transform = "";
+            heroContent.style.opacity = "1";
+          } else {
+            const heroH = hero.offsetHeight || 540;
+            const progress = Math.min(1, Math.max(0, y / (heroH * 0.75)));
+            const offsetY = Math.round(progress * 48);
+            const opacity = Math.max(0, 1 - progress * 1.15);
+            const isDesktop = window.innerWidth > 768;
+            heroContent.style.transform = isDesktop
+              ? `translate3d(-50%, -${offsetY}px, 0)`
+              : `translate3d(0, -${offsetY}px, 0)`;
+            heroContent.style.opacity = String(opacity);
+          }
         }
 
         lastScrollY = y;
