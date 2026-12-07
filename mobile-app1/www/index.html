@@ -7,7 +7,7 @@
   <meta name="description" content="BLACK CODE Algeria — Minimalist Luxury Menswear. 58-Wilaya Express Cash on Delivery." />
   <meta property="og:title" content="BLACK CODE Algeria — Minimalist Luxury Menswear" />
   <meta property="og:description" content="BLACK CODE Algeria — Minimalist Luxury Menswear. 58-Wilaya Express Cash on Delivery." />
-  <meta property="og:image" content="https://titouvalentinoo-cloud.github.io/Titou-store/images/hero-lookbook.jpg" />
+  <meta property="og:image" content="https://blackcode-store.web.app/images/hero-lookbook.jpg" />
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="./images/favicon-32x32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./images/apple-touch-icon.png" />
@@ -418,7 +418,7 @@
       <div id="header-controls-group" class="flex items-center gap-1.5 sm:gap-3 shrink-0">
         <a
           id="header-download-app-btn"
-          href="../downloads/black-code.apk"
+          href="https://github.com/titouvalentinoo-cloud/Titou-store/releases/latest/download/black-code.apk"
           download="BLACK-CODE.apk"
           data-action="download-app"
           class="inline-flex items-center gap-1 text-[11px] font-semibold tracking-wider uppercase px-2 sm:px-2.5 py-1 border border-[#111111] text-[#111111] hover:bg-[#111111] hover:text-white transition whitespace-nowrap"
@@ -573,7 +573,7 @@
     <div id="drawer-download-app-wrap" class="px-6 pb-4">
       <a
         id="drawer-download-app-btn"
-        href="../downloads/black-code.apk"
+        href="https://github.com/titouvalentinoo-cloud/Titou-store/releases/latest/download/black-code.apk"
         download="BLACK-CODE.apk"
         data-action="download-app"
         class="w-full py-2.5 px-3 border border-[#111111] bg-[#111111] text-white text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 hover:opacity-85 transition"
@@ -2961,15 +2961,19 @@
       return false;
     }
 
+    const STORE_PUBLIC_URL = (typeof window !== "undefined" && window.location && window.location.protocol && window.location.protocol.startsWith("http"))
+      ? (window.location.origin + "/")
+      : "https://blackcode-store.web.app/";
+
     function getAppDownloadUrl() {
       const configured = appState.settings && appState.settings.appDownloadUrl;
       if (configured && String(configured).trim()) return String(configured).trim();
-      return "../downloads/black-code.apk";
+      return "https://github.com/titouvalentinoo-cloud/Titou-store/releases/latest/download/black-code.apk";
     }
 
     function openApkInstallGuideModal() {
       const apkUrl = getAppDownloadUrl();
-      const fallbackUrl = "https://titouvalentinoo-cloud.github.io/Titou-store/downloads/black-code.apk";
+      const fallbackUrl = "https://github.com/titouvalentinoo-cloud/Titou-store/releases/latest/download/black-code.apk";
       openModal(`
         <div class="space-y-4">
           <div class="flex items-center justify-between border-b border-[#E5E5E5] pb-3">
@@ -3014,7 +3018,7 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-            <a href="${escapeHtml(apkUrl === "../downloads/black-code.apk" ? fallbackUrl : apkUrl)}" download="BLACK-CODE.apk" class="py-2.5 border border-[#111111] text-center text-[11px] font-semibold uppercase tracking-wider hover:bg-[#F5F4F0] transition">
+            <a href="${escapeHtml(apkUrl === "https://github.com/titouvalentinoo-cloud/Titou-store/releases/latest/download/black-code.apk" ? fallbackUrl : apkUrl)}" download="BLACK-CODE.apk" class="py-2.5 border border-[#111111] text-center text-[11px] font-semibold uppercase tracking-wider hover:bg-[#F5F4F0] transition">
               ${appState.lang === "ar" ? "إعادة التحميل" : "Relancer le téléchargement"}
             </a>
             <button type="button" data-action="close-modal" class="py-2.5 bg-[#111111] text-white text-[11px] font-bold uppercase tracking-widest hover:opacity-90 transition">

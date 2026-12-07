@@ -1706,13 +1706,22 @@
 
       rtdb.ref("noir_studio/orders").on("value", (snap) => {
         const val = snap.val();
-        if (Array.isArray(val)) {
-          adminState.orders = val;
+        if (val && typeof val === "object") {
+          const list = [];
+          Object.entries(val).forEach(([k, ord]) => {
+            if (ord && typeof ord === "object") {
+              list.push({ ...ord, firebaseKey: k, id: ord.id || k });
+            }
+          });
+          adminState.orders = list;
           try { localStorage.setItem(KEYS.ORDERS, JSON.stringify(adminState.orders)); } catch {}
           syncAdminShell();
           renderAdminViewport();
         } else if (val === null) {
-          rtdb.ref("noir_studio/orders").set(adminState.orders);
+          adminState.orders = [];
+          try { localStorage.setItem(KEYS.ORDERS, JSON.stringify([])); } catch {}
+          syncAdminShell();
+          renderAdminViewport();
         }
       });
 
@@ -3013,6 +3022,8 @@
                           <div class="flex items-start gap-3.5 flex-1">
                             <input
                               type="checkbox"
+                              data-key="${ord.firebaseKey || ""}"
+                              data-order-id="${ord.id}"
                               ${isSelected ? "checked" : ""}
                               onchange="toggleBuySelection('${ord.id}')"
                               class="w-4 h-4 mt-1 accent-[#111111] shrink-0 cursor-pointer"
@@ -3108,12 +3119,18 @@
     function hideSelectedBuyOrders() {
       if (adminState.selectedBuyIds.length === 0) return;
       pushUndoSnapshot(`Masquer ${adminState.selectedBuyIds.length} commande(s)`);
+      const selectedSet = new Set(adminState.selectedBuyIds);
+      const rtdb = getFirebaseDb();
       adminState.orders.forEach((o) => {
-        if (adminState.selectedBuyIds.includes(o.id)) {
+        if (selectedSet.has(o.id)) {
           o.hiddenInHistory = !o.hiddenInHistory;
+          if (rtdb && o.firebaseKey) {
+            rtdb.ref(`noir_studio/orders/${o.firebaseKey}/hiddenInHistory`).set(o.hiddenInHistory).catch(() => {});
+          }
         }
       });
       adminState.selectedBuyIds = [];
+      try { localStorage.setItem(KEYS.ORDERS, JSON.stringify(adminState.orders)); } catch {}
       writeStorage(KEYS.ORDERS, adminState.orders);
       syncAdminShell();
       renderAdminViewport();
@@ -3123,14 +3140,57 @@
     function deleteSelectedBuyOrders() {
       if (adminState.selectedBuyIds.length === 0) return;
       const count = adminState.selectedBuyIds.length;
-      pushUndoSnapshot(`Suppression ${count} commande(s)`);
-      const toDelete = new Set(adminState.selectedBuyIds);
-      adminState.orders = adminState.orders.filter((o) => !toDelete.has(o.id));
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-[#E5E5E5] pb-3">
+            <h3 class="text-xs sm:text-sm font-bold uppercase tracking-widest text-[#B91C1C]">CONFIRMER LA SUPPRESSION</h3>
+            <button type="button" onclick="closeModal()" class="w-8 h-8 border border-[#E5E5E5] flex items-center justify-center text-sm">✕</button>
+          </div>
+          <p class="text-xs text-[#111111] font-medium">Supprimer définitivement ${count} commande(s) sélectionnée(s) ?</p>
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button type="button" onclick="closeModal()" class="py-2.5 border border-[#E5E5E5] text-xs font-bold uppercase tracking-wider hover:border-[#111111] transition">
+              ANNULER
+            </button>
+            <button type="button" onclick="confirmDeleteSelectedBuyOrders()" class="py-2.5 bg-[#B91C1C] text-white text-xs font-bold uppercase tracking-wider hover:opacity-90 transition">
+              CONFIRMER LA SUPPRESSION
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function confirmDeleteSelectedBuyOrders() {
+      if (adminState.selectedBuyIds.length === 0) {
+        closeModal();
+        return;
+      }
+      const selectedSet = new Set(adminState.selectedBuyIds);
+      const victims = adminState.orders.filter((o) => selectedSet.has(o.id));
+      pushUndoSnapshot(`Suppression ${victims.length} commande(s)`);
+
+      // Remove immediately from local memory & localStorage
+      adminState.orders = adminState.orders.filter((o) => !selectedSet.has(o.id));
       adminState.selectedBuyIds = [];
-      writeStorage(KEYS.ORDERS, adminState.orders);
+      try { localStorage.setItem(KEYS.ORDERS, JSON.stringify(adminState.orders)); } catch {}
+      closeModal();
       syncAdminShell();
       renderAdminViewport();
-      showToast(`${count} commande(s) supprimée(s)`, true, true);
+
+      // Remove exact Firebase keys + sync remaining orders
+      const rtdb = getFirebaseDb();
+      if (rtdb) {
+        for (const o of victims) {
+          if (o.firebaseKey) {
+            await rtdb.ref(`noir_studio/orders/${o.firebaseKey}`).remove().catch(() => {});
+          }
+          if (o.id && o.id !== o.firebaseKey) {
+            await rtdb.ref(`noir_studio/orders/${o.id}`).remove().catch(() => {});
+          }
+        }
+        await rtdb.ref("noir_studio/orders").set(adminState.orders).catch(() => {});
+      }
+
+      showToast("Commandes supprimées avec succès", false, true);
     }
 
     function toggleBuyerReceiptCheck(orderId) {
