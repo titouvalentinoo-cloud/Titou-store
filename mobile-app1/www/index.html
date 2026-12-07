@@ -264,6 +264,63 @@
     html.dark-mode header svg {
       stroke: var(--text-primary);
     }
+
+    /* Smart Auto-Hiding & Collapsing Header */
+    #main-site-header {
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease, box-shadow 0.25s ease;
+      will-change: transform;
+    }
+    #main-site-header.header-hidden {
+      transform: translateY(-100%);
+    }
+    #main-header-row {
+      transition: min-height 0.28s ease, padding 0.28s ease;
+    }
+    #navbar-brand-logo {
+      transition: height 0.28s ease;
+    }
+    #header-search-row {
+      max-height: 72px;
+      opacity: 1;
+      overflow: hidden;
+      transition: max-height 0.28s ease, opacity 0.22s ease, padding 0.28s ease, border-width 0.28s ease;
+    }
+    #main-site-header.header-compact {
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    }
+    #main-site-header.header-compact #main-header-row {
+      min-height: 48px !important;
+      padding-top: 4px !important;
+      padding-bottom: 4px !important;
+    }
+    #main-site-header.header-compact #navbar-brand-logo {
+      height: 36px !important;
+    }
+    @media (max-width: 639px) {
+      #main-site-header.header-compact #navbar-brand-logo {
+        height: 30px !important;
+      }
+    }
+    #main-site-header.header-compact #header-search-row {
+      max-height: 0 !important;
+      opacity: 0 !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      border-top-width: 0 !important;
+    }
+
+    .horizontal-snap-rail {
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .horizontal-snap-rail::-webkit-scrollbar {
+      display: none;
+    }
+    .hero-content {
+      will-change: transform, opacity;
+    }
   </style>
 </head>
 <body class="bg-white text-[#111111] min-h-screen flex flex-col selection:bg-[#111111] selection:text-white">
@@ -292,7 +349,7 @@
   </div>
 
   <!-- STICKY MINIMALIST EDITORIAL HEADER -->
-  <header class="sticky top-0 z-40 w-full max-w-[100vw] bg-white/95 backdrop-blur-md border-b border-[#E5E5E5]">
+  <header id="main-site-header" class="sticky top-0 z-40 w-full max-w-[100vw] bg-white/95 backdrop-blur-md border-b border-[#E5E5E5]">
     <div id="main-header-row" class="max-w-7xl mx-auto px-3 sm:px-6 min-h-[62px] sm:min-h-[72px] py-1.5 flex items-center justify-between gap-2">
       <!-- Left: 3-Line Hamburger Icon + Wordmark -->
       <div class="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -327,12 +384,7 @@
           <span id="lang-label">FR / AR</span>
         </button>
 
-        <button type="button" data-action="open-profile" id="header-profile-btn" aria-label="Account Profile" class="relative inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wider uppercase p-1.5 sm:px-2.5 sm:py-1 border border-[#E5E5E5] hover:border-[#111111] transition shrink-0"><span id="header-profile-avatar" class="inline-flex items-center justify-center w-5 h-5 rounded-full overflow-hidden shrink-0"></span>
-          <span id="header-profile-dot" class="absolute top-0.5 end-0.5 sm:static w-1.5 h-1.5 rounded-full bg-[#111111]"></span>
-          <span id="header-profile-label" class="hidden sm:inline truncate max-w-[90px]">Guest</span>
-        </button>
-
-        <button type="button" data-action="go-orders" aria-label="My Orders" class="hidden sm:flex items-center gap-1.5 text-xs font-medium tracking-wider uppercase hover:opacity-60 transition py-1.5 px-2">
+        <button type="button" data-action="go-orders" aria-label="My Orders" class="inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold tracking-wider uppercase hover:opacity-60 transition py-1 px-1.5 sm:px-2 border border-[#E5E5E5] sm:border-transparent whitespace-nowrap">
           <span data-i18n="myOrdersLink">My Orders</span>
           <span id="orders-indicator-dot" class="hidden w-1.5 h-1.5 rounded-full bg-[#B91C1C]"></span>
         </button>
@@ -347,7 +399,7 @@
     </div>
 
     <!-- COTTON ON INSPIRED ROUNDED PILL SEARCH BAR (Triggers Spotlight Overlay) -->
-    <div class="border-t border-[#E5E5E5] bg-white px-4 py-2.5">
+    <div id="header-search-row" class="border-t border-[#E5E5E5] bg-white px-4 py-2.5">
       <div class="max-w-2xl mx-auto relative flex items-center">
         <input
           id="store-search-input"
@@ -424,6 +476,20 @@
           <svg class="w-5 h-5 stroke-[#111111]" fill="none" stroke-width="1.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
           </svg>
+        </button>
+      </div>
+
+      <!-- Account & Profile Quick Trigger -->
+      <div class="px-6 py-4 border-b border-[#E5E5E5] bg-[#FAFAFA]">
+        <button type="button" data-action="open-profile-drawer" class="w-full flex items-center justify-between gap-3 text-start hover:opacity-80 transition">
+          <div class="flex items-center gap-3 min-w-0">
+            <span id="drawer-profile-avatar" class="inline-flex items-center justify-center w-9 h-9 rounded-full overflow-hidden border border-[#111111] shrink-0"></span>
+            <div class="min-w-0">
+              <div id="drawer-profile-label" class="text-xs font-bold uppercase tracking-wider text-[#111111] truncate">Guest / Compte</div>
+              <div class="text-[10px] text-[#6B7280] uppercase tracking-wider">Profile • Avatars • Dark Mode</div>
+            </div>
+          </div>
+          <span class="text-xs text-[#6B7280]">→</span>
         </button>
       </div>
 
@@ -2936,17 +3002,16 @@
       document.getElementById("bag-count-badge").textContent = bagTotal;
       document.getElementById("cart-drawer-title").textContent = `Cart (${bagTotal})`;
 
-      const profLbl = document.getElementById("header-profile-label");
-      const profDot = document.getElementById("header-profile-dot");
-      const profAv = document.getElementById("header-profile-avatar");
+      const drwLbl = document.getElementById("drawer-profile-label");
+      const drwAv = document.getElementById("drawer-profile-avatar");
       const isSignedIn = Boolean(appState.authSession && !appState.authSession.isGuest);
-      if (profLbl) {
-        profLbl.textContent = isSignedIn ? (appState.authSession.firstName || appState.authSession.username) : (appState.lang === "ar" ? "ضيف" : "Guest");
+      if (drwLbl) {
+        drwLbl.textContent = isSignedIn ? (appState.authSession.firstName || appState.authSession.username) : (appState.lang === "ar" ? "ضيف / الحساب" : "Guest / Compte");
       }
-      if (profAv) {
-        profAv.innerHTML = isSignedIn
+      if (drwAv) {
+        drwAv.innerHTML = isSignedIn
           ? getAvatarSvg(appState.authSession.avatarId || "avatar-3")
-          : '<svg class="w-4 h-4 stroke-[#111111]" fill="none" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>';
+          : '<svg class="w-5 h-5 stroke-[#111111]" fill="none" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>';
       }
       if (profDot) {
         profDot.style.backgroundColor = isSignedIn ? "#15803D" : "#111111";
@@ -3570,11 +3635,11 @@
               </select>
             </div>
 
-            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <div class="flex items-center gap-2 horizontal-snap-rail pb-1">
               ${pills
                 .map(
                   (cat) => `
-                  <button type="button" data-cat="${escapeHtml(cat)}" class="px-4 py-2 text-xs font-medium tracking-wider uppercase whitespace-nowrap border transition ${
+                  <button type="button" data-cat="${escapeHtml(cat)}" style="scroll-snap-align: start;" class="shrink-0 px-4 py-2 text-xs font-medium tracking-wider uppercase whitespace-nowrap border transition ${
                     appState.activeCategory === cat && appState.activeTag === "ALL"
                       ? "bg-[#111111] text-white border-[#111111]"
                       : "bg-white text-[#111111] border-[#E5E5E5] hover:border-[#111111]"
@@ -3586,6 +3651,37 @@
                 .join("")}
             </div>
           </div>
+
+          <!-- Horizontal FEATURED DROPS / NEW ARRIVALS Rail -->
+          <section class="max-w-7xl mx-auto px-4 sm:px-6 pb-8 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs sm:text-sm font-bold uppercase tracking-[0.16em] text-[#111111]">
+                ${appState.lang === "ar" ? "وصلنا حديثاً / الأكثر مبيعاً" : "FEATURED DROPS / NEW ARRIVALS"}
+              </h3>
+              <div class="hidden sm:flex items-center gap-1.5">
+                <button type="button" data-rail-scroll="-320" aria-label="Scroll Left" class="w-8 h-8 border border-[#E5E5E5] hover:border-[#111111] flex items-center justify-center text-xs transition">←</button>
+                <button type="button" data-rail-scroll="320" aria-label="Scroll Right" class="w-8 h-8 border border-[#E5E5E5] hover:border-[#111111] flex items-center justify-center text-xs transition">→</button>
+              </div>
+            </div>
+            <div id="featured-drops-rail" class="flex gap-3.5 sm:gap-4 horizontal-snap-rail pb-2">
+              ${appState.products
+                .filter((p) => p.tag === "NEW" || p.tag === "BESTSELLER")
+                .slice(0, 10)
+                .map((fp) => `
+                  <article data-open-product="${escapeHtml(fp.id)}" style="scroll-snap-align: start;" class="shrink-0 w-[62vw] sm:w-[225px] cursor-pointer group flex flex-col">
+                    <div class="relative aspect-[3/4] bg-[#F5F4F0] overflow-hidden">
+                      <img src="${escapeHtml(fp.images[0])}" alt="${escapeHtml(pTitle(fp))}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                      ${fp.tag ? `<span class="absolute top-2 start-2 bg-white px-2 py-0.5 text-[10px] font-bold tracking-widest uppercase text-[#111111]">${escapeHtml(fp.tag)}</span>` : ""}
+                    </div>
+                    <div class="pt-2 space-y-0.5">
+                      <div class="text-xs font-medium text-[#111111] truncate">${escapeHtml(pTitle(fp))}</div>
+                      <div class="text-xs font-bold text-[#111111]">${formatDA(fp.price)}</div>
+                    </div>
+                  </article>
+                `)
+                .join("")}
+            </div>
+          </section>
 
           <!-- 2-Column Mobile / 3-4 Column Desktop Lookbook Product Grid -->
           <section id="store-lookbook-grid" class="max-w-7xl mx-auto px-4 sm:px-6 pb-16">
@@ -4749,6 +4845,12 @@
         cancelOrderByCustomer(cancelExecBtn.getAttribute("data-cancel-order-exec"));
         return;
       }
+      const railBtn = e.target.closest("[data-rail-scroll]");
+      if (railBtn) {
+        const rail = document.getElementById("featured-drops-rail");
+        if (rail) rail.scrollBy({ left: Number(railBtn.getAttribute("data-rail-scroll") || 320), behavior: "smooth" });
+        return;
+      }
       const avBtn = e.target.closest("[data-select-avatar]");
       if (avBtn) {
         selectProfileAvatar(avBtn.getAttribute("data-select-avatar"));
@@ -4820,6 +4922,10 @@
           renderCurrentView();
         } else if (action === "open-size-guide") openSizeGuideModal();
         else if (action === "open-profile") openProfileModal();
+        else if (action === "open-profile-drawer") {
+          toggleNavDrawer(false);
+          setTimeout(() => openProfileModal(), 160);
+        }
         else if (action === "toggle-dark-mode") toggleDarkMode();
         else if (action === "guest-continue") continueAsGuest();
         else if (action === "sign-out-gateway") signOutToGateway();
@@ -4937,11 +5043,65 @@
       }
     });
 
+    function initLuxuryScrollMotion() {
+      let lastScrollY = window.scrollY || 0;
+      let ticking = false;
+
+      const updateOnScroll = () => {
+        ticking = false;
+        const y = window.scrollY || 0;
+        const header = document.getElementById("main-site-header");
+
+        const modalOpen = !document.getElementById("modal-overlay")?.classList.contains("hidden");
+        const navOpen = !document.getElementById("nav-drawer-backdrop")?.classList.contains("hidden");
+        const cartOpen = !document.getElementById("cart-drawer-backdrop")?.classList.contains("hidden");
+        const spotOpen = !document.getElementById("search-spotlight-overlay")?.classList.contains("hidden");
+        const searchFocused = document.activeElement && (document.activeElement.id === "store-search-input" || document.activeElement.id === "spotlight-search-input");
+
+        if (header) {
+          if (y > 40) header.classList.add("header-compact");
+          else header.classList.remove("header-compact");
+
+          if (modalOpen || navOpen || cartOpen || spotOpen || searchFocused || y <= 120) {
+            header.classList.remove("header-hidden");
+          } else if (y > lastScrollY + 4) {
+            header.classList.add("header-hidden");
+          } else if (y < lastScrollY - 2) {
+            header.classList.remove("header-hidden");
+          }
+        }
+
+        const hero = document.querySelector(".hero-section");
+        const heroContent = document.querySelector(".hero-content");
+        if (hero && heroContent) {
+          const heroH = hero.offsetHeight || 540;
+          const progress = Math.min(1, Math.max(0, y / (heroH * 0.75)));
+          const offsetY = Math.round(progress * 48);
+          const opacity = Math.max(0, 1 - progress * 1.15);
+          const isDesktop = window.innerWidth > 768;
+          heroContent.style.transform = isDesktop
+            ? `translate3d(-50%, -${offsetY}px, 0)`
+            : `translate3d(0, -${offsetY}px, 0)`;
+          heroContent.style.opacity = String(opacity);
+        }
+
+        lastScrollY = y;
+      };
+
+      window.addEventListener("scroll", () => {
+        if (!ticking) {
+          ticking = true;
+          window.requestAnimationFrame(updateOnScroll);
+        }
+      }, { passive: true });
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
       applyTheme(getSavedTheme());
       syncAuthGatewayVisibility();
       syncHeaderUI();
       renderCurrentView();
+      initLuxuryScrollMotion();
     });
   </script>
 </body>

@@ -141,14 +141,16 @@
       PRODUCTS: "noir_studio_products_v7",
       ORDERS: "noir_studio_orders_v1",
       SETTINGS: "noir_studio_settings_v1",
-      PROMO_CODES: "noir_studio_promo_codes_v1"
+      PROMO_CODES: "noir_studio_promo_codes_v1",
+      BUY_RECORDS: "noir_studio_buy_records_v1"
     };
 
     const KEY_TO_FIREBASE_NODE = {
       [KEYS.PRODUCTS]: "noir_studio/products",
       [KEYS.ORDERS]: "noir_studio/orders",
       [KEYS.SETTINGS]: "noir_studio/settings",
-      [KEYS.PROMO_CODES]: "noir_studio/promo_codes"
+      [KEYS.PROMO_CODES]: "noir_studio/promo_codes",
+      [KEYS.BUY_RECORDS]: "noir_studio/buy_records"
     };
 
     let firebaseDb = null;
@@ -1616,6 +1618,9 @@
       promoCodes: readStorage(KEYS.PROMO_CODES, {
         CODE10: { code: "CODE10", discountType: "percent", discountValue: 10, minOrder: 0, active: true, usedCount: 0 }
       }),
+      buyRecords: readStorage(KEYS.BUY_RECORDS, []),
+      buyDateFilter: "",
+      editingBuyId: null,
       historyStack: [],
       selectedBuyIds: [],
       showHiddenHistory: false
@@ -1732,6 +1737,19 @@
           if (adminState.activeTab === "promoCodes") renderAdminViewport();
         } else if (val === null) {
           rtdb.ref("noir_studio/promo_codes").set(adminState.promoCodes);
+        }
+      });
+
+      rtdb.ref("noir_studio/buy_records").on("value", (snap) => {
+        const val = snap.val();
+        if (Array.isArray(val)) {
+          adminState.buyRecords = val;
+          try { localStorage.setItem(KEYS.BUY_RECORDS, JSON.stringify(adminState.buyRecords)); } catch {}
+          if (adminState.activeTab === "buyInventory") renderAdminViewport();
+        } else if (val && typeof val === "object") {
+          adminState.buyRecords = Object.values(val);
+          try { localStorage.setItem(KEYS.BUY_RECORDS, JSON.stringify(adminState.buyRecords)); } catch {}
+          if (adminState.activeTab === "buyInventory") renderAdminViewport();
         }
       });
     })();
@@ -2241,7 +2259,8 @@
       });
 
       return `
-        <div class="animate-view max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+        <div class="animate-view max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+          ${buySectionHtml}
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E5E5] pb-4">
             <div>
               <h1 class="text-lg font-bold uppercase tracking-widest">${t("tabCommandes")} (${incoming.length})</h1>
@@ -2648,7 +2667,245 @@
     /*************************************************************************
      * 7. SCREEN 3: BUY INVENTORY (Completed History: Delivered & Returned Only)
      *************************************************************************/
+    function updateBuyLineTotal() {
+      const q = Number(document.getElementById("buy-qty")?.value || 0);
+      const p = Number(document.getElementById("buy-unit-price")?.value || 0);
+      const out = document.getElementById("buy-line-total");
+      if (out) out.textContent = formatDA(q * p);
+    }
+
+    function saveBuyRecord(e) {
+      e.preventDefault();
+      const date = document.getElementById("buy-date").value || new Date().toISOString().slice(0, 10);
+      const prodSel = document.getElementById("buy-product-select").value;
+      const customName = (document.getElementById("buy-product-custom").value || "").trim();
+      const matchedProd = adminState.products.find((p) => p.id === prodSel);
+      const productName = prodSel === "__custom__" ? customName : (matchedProd ? matchedProd.titleFr : customName);
+      if (!productName) {
+        showToast("Veuillez saisir le nom de l'article", true);
+        return;
+      }
+      const supplier = (document.getElementById("buy-supplier").value || "").trim();
+      const variant = (document.getElementById("buy-variant").value || "").trim();
+      const qty = Math.max(1, Number(document.getElementById("buy-qty").value || 1));
+      const unitPrice = Math.max(0, Number(document.getElementById("buy-unit-price").value || 0));
+      const addToStock = Boolean(document.getElementById("buy-add-stock")?.checked);
+
+      const rec = {
+        id: adminState.editingBuyId || ("BUY-" + Date.now()),
+        date,
+        productId: matchedProd ? matchedProd.id : null,
+        productName,
+        supplier,
+        variant,
+        qty,
+        unitPrice,
+        lineTotal: qty * unitPrice,
+        createdAt: new Date().toISOString()
+      };
+
+      const list = Array.isArray(adminState.buyRecords) ? [...adminState.buyRecords] : [];
+      const existingIdx = list.findIndex((r) => r.id === rec.id);
+      if (existingIdx !== -1) list[existingIdx] = rec;
+      else list.unshift(rec);
+      adminState.buyRecords = list;
+      adminState.editingBuyId = null;
+      writeStorage(KEYS.BUY_RECORDS, adminState.buyRecords);
+
+      if (addToStock && matchedProd) {
+        pushUndoSnapshot("Achat stock " + productName);
+        let targetColor = (matchedProd.colors && matchedProd.colors[0] && matchedProd.colors[0].nameFr) || "Noir";
+        let targetSize = "M";
+        if (variant) {
+          const parts = variant.split(/[\/|,-]+/).map((s) => s.trim()).filter(Boolean);
+          if (parts.length >= 2) {
+            const foundColor = (matchedProd.colors || []).find((c) => c.nameFr.toLowerCase() === parts[0].toLowerCase());
+            if (foundColor) targetColor = foundColor.nameFr;
+            const upSz = parts[1].toUpperCase();
+            if (["S", "M", "L", "XL"].includes(upSz)) targetSize = upSz;
+          } else if (parts.length === 1 && ["S", "M", "L", "XL"].includes(parts[0].toUpperCase())) {
+            targetSize = parts[0].toUpperCase();
+          }
+        }
+        const key = `${targetColor}|${targetSize}`;
+        const cur = Number((matchedProd.variants && matchedProd.variants[key]) || 0);
+        const nextVal = cur + qty;
+        if (!matchedProd.variants) matchedProd.variants = {};
+        matchedProd.variants[key] = nextVal;
+        if (!matchedProd.stockByColorAndSize) matchedProd.stockByColorAndSize = {};
+        if (!matchedProd.stockByColorAndSize[targetColor]) matchedProd.stockByColorAndSize[targetColor] = { S: 0, M: 0, L: 0, XL: 0 };
+        matchedProd.stockByColorAndSize[targetColor][targetSize] = nextVal;
+        writeStorage(KEYS.PRODUCTS, adminState.products);
+      }
+
+      syncAdminShell();
+      renderAdminViewport();
+      showToast("Achat enregistré !");
+    }
+
+    function editBuyRecord(id) {
+      adminState.editingBuyId = id;
+      renderAdminViewport();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function deleteBuyRecord(id) {
+      adminState.buyRecords = (adminState.buyRecords || []).filter((r) => r.id !== id);
+      writeStorage(KEYS.BUY_RECORDS, adminState.buyRecords);
+      renderAdminViewport();
+      showToast("Achat supprimé");
+    }
+
     function renderBuyInventory() {
+      const allBuys = Array.isArray(adminState.buyRecords) ? adminState.buyRecords : [];
+      const grandTotalDA = allBuys.reduce((s, r) => s + Number(r.lineTotal || 0), 0);
+      const grandTotalUnits = allBuys.reduce((s, r) => s + Number(r.qty || 0), 0);
+      const filteredBuys = adminState.buyDateFilter
+        ? allBuys.filter((r) => r.date === adminState.buyDateFilter)
+        : allBuys;
+      const filteredDA = filteredBuys.reduce((s, r) => s + Number(r.lineTotal || 0), 0);
+
+      const groupedByDay = {};
+      filteredBuys.forEach((r) => {
+        const d = r.date || "Sans date";
+        if (!groupedByDay[d]) groupedByDay[d] = [];
+        groupedByDay[d].push(r);
+      });
+      const sortedDays = Object.keys(groupedByDay).sort((a, b) => b.localeCompare(a));
+      const editingRec = adminState.editingBuyId ? allBuys.find((r) => r.id === adminState.editingBuyId) : null;
+      const todayStr = new Date().toISOString().slice(0, 10);
+
+      const buySectionHtml = `
+        <div class="space-y-6 pb-8 border-b border-[#E5E5E5]">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold uppercase tracking-widest">BUY INVENTORY / ACHATS STOCK (${allBuys.length})</h2>
+              <p class="text-xs text-[#6B7280] mt-0.5">Journal quotidien des achats fournisseurs & total cumulé (noir_studio/buy_records)</p>
+            </div>
+          </div>
+
+          <!-- Grand Total Cumulative KPI Card -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="p-5 bg-[#111111] text-white border border-[#111111]">
+              <div class="text-[10px] font-bold uppercase tracking-[0.18em] opacity-75">Total Cumulé des Achats (All Days)</div>
+              <div class="text-2xl font-bold mt-2">${formatDA(grandTotalDA)}</div>
+            </div>
+            <div class="p-5 bg-[#F5F4F0] text-[#111111] border border-[#E5E5E5]">
+              <div class="text-[10px] font-bold uppercase tracking-[0.18em] text-[#6B7280]">Total Units Purchased</div>
+              <div class="text-2xl font-bold mt-2">${grandTotalUnits} pcs</div>
+            </div>
+            <div class="p-5 bg-white text-[#111111] border border-[#E5E5E5]">
+              <div class="text-[10px] font-bold uppercase tracking-[0.18em] text-[#6B7280]">${adminState.buyDateFilter ? "Total Filtre (" + adminState.buyDateFilter + ")" : "Jours enregistrés"}</div>
+              <div class="text-2xl font-bold mt-2">${adminState.buyDateFilter ? formatDA(filteredDA) : sortedDays.length + " jours"}</div>
+            </div>
+          </div>
+
+          <!-- Record New Stock Purchase Form -->
+          <form onsubmit="saveBuyRecord(event)" class="bg-[#FAFAFA] border border-[#E5E5E5] p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-widest">${editingRec ? "Modifier l'achat" : "Enregistrer un Nouvel Achat Stock"}</h3>
+              ${editingRec ? '<button type="button" onclick="adminState.editingBuyId=null; renderAdminViewport();" class="text-xs underline">Annuler</button>' : ""}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">Date</label>
+                <input id="buy-date" type="date" required value="${editingRec ? editingRec.date : todayStr}" class="w-full bg-white border border-[#E5E5E5] px-3 py-2 text-xs focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">Produit / Article</label>
+                <select id="buy-product-select" class="w-full bg-white border border-[#E5E5E5] px-3 py-2 text-xs focus:outline-none">
+                  ${adminState.products.map((p) => `<option value="${p.id}" ${editingRec && editingRec.productId === p.id ? "selected" : ""}>${p.titleFr}</option>`).join("")}
+                  <option value="__custom__" ${editingRec && !editingRec.productId ? "selected" : ""}>Autre / Personnalisé</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">Nom personnalisé (si Autre)</label>
+                <input id="buy-product-custom" type="text" value="${editingRec && !editingRec.productId ? editingRec.productName : ""}" placeholder="Ex: Tissu Coton 260g" class="w-full bg-white border border-[#E5E5E5] px-3 py-2 text-xs focus:outline-none" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">Fournisseur (optionnel)</label>
+                <input id="buy-supplier" type="text" value="${editingRec ? (editingRec.supplier || "") : ""}" placeholder="Ex: Atelier Alger" class="w-full bg-white border border-[#E5E5E5] px-3 py-2 text-xs focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">Couleur & Taille (opt.)</label>
+                <input id="buy-variant" type="text" value="${editingRec ? (editingRec.variant || "") : ""}" placeholder="Ex: Noir / L" class="w-full bg-white border border-[#E5E5E5] px-3 py-2 text-xs focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">Quantité achetée</label>
+                <input id="buy-qty" type="number" min="1" required value="${editingRec ? editingRec.qty : 10}" oninput="updateBuyLineTotal()" class="w-full bg-white border border-[#E5E5E5] px-3 py-2 text-xs focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] mb-1">Prix Unitaire (DA)</label>
+                <input id="buy-unit-price" type="number" min="0" required value="${editingRec ? editingRec.unitPrice : 1500}" oninput="updateBuyLineTotal()" class="w-full bg-white border border-[#E5E5E5] px-3 py-2 text-xs focus:outline-none" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                <input id="buy-add-stock" type="checkbox" ${editingRec ? "" : "checked"} class="w-4 h-4 accent-[#111111]" />
+                <span>Add bought quantity to product stock</span>
+              </label>
+              <div class="flex items-center gap-4">
+                <div class="text-xs font-bold">Total Ligne : <span id="buy-line-total">${formatDA(editingRec ? editingRec.lineTotal : 15000)}</span></div>
+                <button type="submit" class="px-6 py-2.5 bg-[#111111] text-white text-xs font-bold uppercase tracking-widest hover:opacity-90 transition">
+                  ${editingRec ? "Mettre à jour" : "+ Enregistrer Achat"}
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Date Filter + Grouped By Day List -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-semibold uppercase tracking-wider text-[#6B7280]">Filtrer par jour :</label>
+              <input id="buy-date-filter" type="date" value="${adminState.buyDateFilter || ""}" onchange="adminState.buyDateFilter=this.value; renderAdminViewport();" class="border border-[#E5E5E5] px-3 py-1.5 text-xs bg-white" />
+              ${adminState.buyDateFilter ? '<button type="button" onclick="adminState.buyDateFilter=\'\'; renderAdminViewport();" class="px-2.5 py-1.5 border border-[#E5E5E5] text-xs">Tout afficher</button>' : ""}
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            ${
+              sortedDays.length === 0
+                ? '<div class="border border-[#E5E5E5] p-8 text-center text-xs text-[#6B7280]">Aucun achat enregistré pour le moment.</div>'
+                : sortedDays.map((day) => {
+                    const dayItems = groupedByDay[day];
+                    const dayDA = dayItems.reduce((s, r) => s + Number(r.lineTotal || 0), 0);
+                    const dayUnits = dayItems.reduce((s, r) => s + Number(r.qty || 0), 0);
+                    return `
+                      <div class="border border-[#E5E5E5] bg-white">
+                        <div class="px-4 py-3 bg-[#F5F4F0] border-b border-[#E5E5E5] flex flex-wrap items-center justify-between gap-2">
+                          <span class="text-xs font-bold uppercase tracking-widest">${day}</span>
+                          <div class="flex items-center gap-4 text-xs font-bold">
+                            <span class="text-[#6B7280]">${dayUnits} pcs</span>
+                            <span>${formatDA(dayDA)}</span>
+                          </div>
+                        </div>
+                        <div class="divide-y divide-[#E5E5E5]">
+                          ${dayItems.map((r) => `
+                            <div class="p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                              <div class="space-y-0.5">
+                                <div class="font-bold text-[#111111]">${r.productName} ${r.variant ? `<span class="text-[#6B7280] font-normal">(${r.variant})</span>` : ""}</div>
+                                <div class="text-[11px] text-[#6B7280]">${r.supplier ? r.supplier + " • " : ""}${r.qty} × ${formatDA(r.unitPrice)}</div>
+                              </div>
+                              <div class="flex items-center gap-3">
+                                <span class="font-bold">${formatDA(r.lineTotal)}</span>
+                                <button type="button" onclick="editBuyRecord('${r.id}')" class="px-2.5 py-1 border border-[#E5E5E5] hover:border-[#111111] text-[10px] font-semibold uppercase">Edit</button>
+                                <button type="button" onclick="deleteBuyRecord('${r.id}')" class="px-2.5 py-1 border border-[#E5E5E5] text-[#B91C1C] hover:border-[#B91C1C] text-[10px] font-semibold uppercase">✕</button>
+                              </div>
+                            </div>
+                          `).join("")}
+                        </div>
+                      </div>
+                    `;
+                  }).join("")
+            }
+          </div>
+        </div>
+      `;
+
       const completedAll = adminState.orders.filter((o) => {
         const st = getOrderStage(o);
         return st === "delivered" || st === "returned";
