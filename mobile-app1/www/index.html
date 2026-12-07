@@ -136,7 +136,8 @@
       position: relative;
       width: 100%;
       min-height: 540px;
-      max-height: 680px;
+      height: 64vh;
+      max-height: 660px;
       overflow: hidden;
       display: flex;
       align-items: center;
@@ -147,9 +148,10 @@
     }
     .hero-media {
       position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
+      top: 0;
+      bottom: 0;
+      left: 34%;
+      width: 66%;
       z-index: 1;
       overflow: hidden;
     }
@@ -157,7 +159,7 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: 64% 14%;
+      object-position: 55% 12%;
       display: block;
     }
     .hero-fade-overlay {
@@ -165,16 +167,16 @@
       inset: 0;
       z-index: 2;
       pointer-events: none;
-      background: linear-gradient(90deg, rgba(234, 231, 224, 0.94) 0%, rgba(234, 231, 224, 0.85) 28%, rgba(234, 231, 224, 0.42) 44%, rgba(234, 231, 224, 0) 56%);
+      background: linear-gradient(90deg, #EAE7E0 0%, rgba(234, 231, 224, 0.88) 12%, rgba(234, 231, 224, 0.42) 24%, rgba(234, 231, 224, 0) 34%);
     }
     .hero-content {
-      position: relative;
+      position: absolute;
+      left: 37%;
+      transform: translateX(-50%);
       z-index: 3;
       background: transparent !important;
       width: 44%;
-      max-width: min(500px, 44vw);
-      margin-left: clamp(24px, 5vw, 80px);
-      padding: 32px 16px;
+      max-width: 520px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -261,49 +263,30 @@
       stroke: var(--text-primary);
     }
 
-    /* Smart Auto-Hiding & Collapsing Header (GPU-only) */
+    /* Stable GPU-Only Smart Header (Zero Layout Reflow) */
     #main-site-header {
       transform: translate3d(0, 0, 0);
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
       will-change: transform;
     }
+    #main-site-header.is-hidden,
     #main-site-header.header-hidden {
       transform: translate3d(0, -100%, 0);
     }
-    #main-header-row {
-      transition: min-height 0.28s ease, padding 0.28s ease;
-    }
     #navbar-brand-logo {
-      transition: height 0.28s ease;
+      transition: transform 0.25s ease;
+      transform-origin: left center;
     }
-    #header-search-row {
-      max-height: 72px;
-      opacity: 1;
-      overflow: hidden;
-      transition: max-height 0.28s ease, opacity 0.22s ease, padding 0.28s ease, border-width 0.28s ease;
+    html[dir="rtl"] #navbar-brand-logo {
+      transform-origin: right center;
     }
-    #main-site-header.header-compact {
+    #main-site-header.is-compact,
+    #main-site-header.header-shrunk {
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
     }
-    #main-site-header.header-compact #main-header-row {
-      min-height: 48px !important;
-      padding-top: 4px !important;
-      padding-bottom: 4px !important;
-    }
-    #main-site-header.header-compact #navbar-brand-logo {
-      height: 36px !important;
-    }
-    @media (max-width: 639px) {
-      #main-site-header.header-compact #navbar-brand-logo {
-        height: 30px !important;
-      }
-    }
-    #main-site-header.header-compact #header-search-row {
-      max-height: 0 !important;
-      opacity: 0 !important;
-      padding-top: 0 !important;
-      padding-bottom: 0 !important;
-      border-top-width: 0 !important;
+    #main-site-header.is-compact #navbar-brand-logo,
+    #main-site-header.header-shrunk #navbar-brand-logo {
+      transform: scale(0.8);
     }
 
     .horizontal-snap-rail {
@@ -5044,40 +5027,90 @@
     });
 
     function initLuxuryScrollMotion() {
-      let lastScrollY = window.scrollY || 0;
-      let headerTicking = false;
+      (function initStableSmartHeader() {
+        const header = document.getElementById("main-site-header") || document.querySelector("header, .site-header, .navbar");
+        if (!header) return;
 
-      const updateHeaderOnScroll = () => {
-        headerTicking = false;
-        const y = window.scrollY || 0;
-        const header = document.getElementById("main-site-header");
-        if (header) {
+        let lastScrollY = window.scrollY;
+        let scrollAnchorY = window.scrollY;
+        let isHidden = false;
+        let isCompact = false;
+        let ticking = false;
+        let lockUntil = 0;
+
+        const HIDE_DELTA = 22;
+        const SHOW_DELTA = 18;
+        const COMPACT_ON = 70;
+        const COMPACT_OFF = 30;
+
+        function updateHeader() {
+          ticking = false;
+          const now = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+          const currentY = Math.max(window.scrollY, 0);
+
           const modalOpen = !document.getElementById("modal-overlay")?.classList.contains("hidden");
           const navOpen = !document.getElementById("nav-drawer-backdrop")?.classList.contains("hidden");
           const cartOpen = !document.getElementById("cart-drawer-backdrop")?.classList.contains("hidden");
           const spotOpen = !document.getElementById("search-spotlight-overlay")?.classList.contains("hidden");
-          const searchFocused = document.activeElement && (document.activeElement.id === "store-search-input" || document.activeElement.id === "spotlight-search-input");
+          const hasOverlay = modalOpen || navOpen || cartOpen || spotOpen ||
+            document.querySelector('.modal.open, .drawer.open, [aria-expanded="true"]') ||
+            (document.activeElement && document.activeElement.tagName === "INPUT");
 
-          if (y > 40) header.classList.add("header-compact");
-          else header.classList.remove("header-compact");
-
-          if (modalOpen || navOpen || cartOpen || spotOpen || searchFocused || y <= 120) {
-            header.classList.remove("header-hidden");
-          } else if (y > lastScrollY + 4) {
-            header.classList.add("header-hidden");
-          } else if (y < lastScrollY - 2) {
-            header.classList.remove("header-hidden");
+          if (!isCompact && currentY > COMPACT_ON) {
+            isCompact = true;
+            header.classList.add("is-compact", "header-shrunk");
+            lockUntil = now + 260;
+          } else if (isCompact && currentY < COMPACT_OFF) {
+            isCompact = false;
+            header.classList.remove("is-compact", "header-shrunk");
+            lockUntil = now + 260;
           }
-        }
-        lastScrollY = y;
-      };
 
-      window.addEventListener("scroll", () => {
-        if (!headerTicking) {
-          headerTicking = true;
-          window.requestAnimationFrame(updateHeaderOnScroll);
+          if (hasOverlay || currentY <= 90) {
+            if (isHidden) {
+              isHidden = false;
+              header.classList.remove("is-hidden", "header-hidden");
+            }
+            scrollAnchorY = currentY;
+            lastScrollY = currentY;
+            return;
+          }
+
+          if (now < lockUntil) {
+            lastScrollY = currentY;
+            scrollAnchorY = currentY;
+            return;
+          }
+
+          if ((currentY > lastScrollY && scrollAnchorY > lastScrollY) ||
+              (currentY < lastScrollY && scrollAnchorY < lastScrollY)) {
+            scrollAnchorY = lastScrollY;
+          }
+
+          const deltaFromAnchor = currentY - scrollAnchorY;
+
+          if (!isHidden && deltaFromAnchor > HIDE_DELTA) {
+            isHidden = true;
+            header.classList.add("is-hidden", "header-hidden");
+            scrollAnchorY = currentY;
+            lockUntil = now + 260;
+          } else if (isHidden && deltaFromAnchor < -SHOW_DELTA) {
+            isHidden = false;
+            header.classList.remove("is-hidden", "header-hidden");
+            scrollAnchorY = currentY;
+            lockUntil = now + 260;
+          }
+
+          lastScrollY = currentY;
         }
-      }, { passive: true });
+
+        window.addEventListener("scroll", () => {
+          if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(updateHeader);
+          }
+        }, { passive: true });
+      })();
 
       // Continuous LERP damping loop for 60/120fps hero text parallax + opacity
       let cachedHeroSection = document.querySelector(".hero-section");
@@ -5112,7 +5145,7 @@
             lastApplied = current;
             const translateY = -(current * 40);
             const opacity = 1 - current;
-            heroContent.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0)`;
+            heroContent.style.transform = window.innerWidth > 768 ? `translate3d(-50%, ${translateY.toFixed(2)}px, 0)` : `translate3d(0, ${translateY.toFixed(2)}px, 0)`;
             heroContent.style.opacity = opacity.toFixed(3);
           }
         }
