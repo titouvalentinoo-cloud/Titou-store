@@ -214,6 +214,7 @@
     const DEFAULT_SETTINGS = {
       brandName: "BLACK CODE",
       whatsappNumber: "213550123456",
+      supportPhone: "213550123456",
       contactPhone: "0550 12 34 56",
       adminPin: "123456",
       stopDeskBaseFee: 400,
@@ -3535,13 +3536,18 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block text-[11px] font-semibold uppercase mb-1">WhatsApp Number (213...)</label>
-                <input id="cfg-wa" type="text" required value="${s.whatsappNumber}" class="w-full border border-[#E5E5E5] focus:border-[#111111] px-3.5 py-2.5 text-xs focus:outline-none" />
+                <label class="block text-[11px] font-semibold uppercase mb-1">WhatsApp Orders Number (213...)</label>
+                <input id="cfg-wa" type="text" required value="${s.whatsappNumber || ''}" class="w-full border border-[#E5E5E5] focus:border-[#111111] px-3.5 py-2.5 text-xs focus:outline-none" />
               </div>
               <div>
-                <label class="block text-[11px] font-semibold uppercase mb-1">Customer Support Phone</label>
-                <input id="cfg-phone" type="text" required value="${s.contactPhone}" class="w-full border border-[#E5E5E5] focus:border-[#111111] px-3.5 py-2.5 text-xs focus:outline-none" />
+                <label class="block text-[11px] font-semibold uppercase mb-1">Customer Service WhatsApp (supportPhone)</label>
+                <input id="cfg-support-phone" type="text" required value="${s.supportPhone || s.whatsappNumber || ''}" class="w-full border border-[#E5E5E5] focus:border-[#111111] px-3.5 py-2.5 text-xs focus:outline-none" />
               </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold uppercase mb-1">Customer Support Phone (Display)</label>
+              <input id="cfg-phone" type="text" required value="${s.contactPhone || ''}" class="w-full border border-[#E5E5E5] focus:border-[#111111] px-3.5 py-2.5 text-xs focus:outline-none" />
             </div>
 
             <div>
@@ -3577,6 +3583,7 @@
       adminState.settings = {
         brandName: document.getElementById("cfg-brand").value.trim() || "BLACK CODE",
         whatsappNumber: document.getElementById("cfg-wa").value.trim(),
+        supportPhone: document.getElementById("cfg-support-phone").value.trim(),
         contactPhone: document.getElementById("cfg-phone").value.trim(),
         adminPin: document.getElementById("cfg-pin").value.trim(),
         stopDeskBaseFee: Number(document.getElementById("cfg-desk").value),

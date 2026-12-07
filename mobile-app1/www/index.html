@@ -205,6 +205,65 @@
         padding: 36px 16px;
       }
     }
+    :root {
+      --bg-primary: #FFFFFF;
+      --bg-card: #F5F4F0;
+      --bg-subtle: #FAFAFA;
+      --text-primary: #111111;
+      --text-muted: #6B7280;
+      --border-color: #E5E5E5;
+    }
+    html.dark-mode {
+      --bg-primary: #0D0D0D;
+      --bg-card: #161616;
+      --bg-subtle: #1A1A1A;
+      --text-primary: #F5F4F0;
+      --text-muted: #A1A1AA;
+      --border-color: #2A2A2A;
+    }
+    html.dark-mode body {
+      background-color: var(--bg-primary) !important;
+      color: var(--text-primary) !important;
+    }
+    html.dark-mode header,
+    html.dark-mode #nav-drawer,
+    html.dark-mode #cart-drawer,
+    html.dark-mode #modal-content,
+    html.dark-mode #spotlight-box,
+    html.dark-mode footer {
+      background-color: var(--bg-primary) !important;
+      color: var(--text-primary) !important;
+      border-color: var(--border-color) !important;
+    }
+    html.dark-mode .bg-white {
+      background-color: var(--bg-primary) !important;
+      color: var(--text-primary) !important;
+    }
+    html.dark-mode .bg-\[\#FAFAFA\],
+    html.dark-mode .bg-\[\#F5F4F0\] {
+      background-color: var(--bg-card) !important;
+      color: var(--text-primary) !important;
+    }
+    html.dark-mode .text-\[\#111111\] {
+      color: var(--text-primary) !important;
+    }
+    html.dark-mode .text-\[\#6B7280\] {
+      color: var(--text-muted) !important;
+    }
+    html.dark-mode .border-\[\#E5E5E5\],
+    html.dark-mode .border-\[\#111111\] {
+      border-color: var(--border-color) !important;
+    }
+    html.dark-mode input,
+    html.dark-mode select,
+    html.dark-mode textarea {
+      background-color: var(--bg-card) !important;
+      color: var(--text-primary) !important;
+      border-color: var(--border-color) !important;
+    }
+    html.dark-mode header svg {
+      stroke: var(--text-primary);
+    }
   </style>
 </head>
 <body class="bg-white text-[#111111] min-h-screen flex flex-col selection:bg-[#111111] selection:text-white">
@@ -243,7 +302,7 @@
           </svg>
         </button>
         <button type="button" id="header-brand-wordmark" data-action="go-store" class="flex items-center hover:opacity-80 transition shrink-0 whitespace-nowrap">
-          <img src="./images/black-code-header.png" alt="BLACK CODE" class="h-[38px] sm:h-[52px] w-auto object-contain block" />
+          <img id="navbar-brand-logo" src="./images/black-code-header.png" alt="BLACK CODE" class="h-[38px] sm:h-[52px] w-auto object-contain block" />
         </button>
       </div>
 
@@ -268,10 +327,7 @@
           <span id="lang-label">FR / AR</span>
         </button>
 
-        <button type="button" data-action="open-profile" id="header-profile-btn" aria-label="Account Profile" class="relative inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wider uppercase p-1.5 sm:px-2.5 sm:py-1 border border-[#E5E5E5] hover:border-[#111111] transition shrink-0">
-          <svg class="w-4 h-4 stroke-[#111111]" fill="none" stroke-width="1.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
-          </svg>
+        <button type="button" data-action="open-profile" id="header-profile-btn" aria-label="Account Profile" class="relative inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wider uppercase p-1.5 sm:px-2.5 sm:py-1 border border-[#E5E5E5] hover:border-[#111111] transition shrink-0"><span id="header-profile-avatar" class="inline-flex items-center justify-center w-5 h-5 rounded-full overflow-hidden shrink-0"></span>
           <span id="header-profile-dot" class="absolute top-0.5 end-0.5 sm:static w-1.5 h-1.5 rounded-full bg-[#111111]"></span>
           <span id="header-profile-label" class="hidden sm:inline truncate max-w-[90px]">Guest</span>
         </button>
@@ -2501,13 +2557,19 @@
       appState.authSession = userObj;
       safeWrite(KEYS.USER, userObj);
       if (userObj && !userObj.isGuest) {
-        if (userObj.username && !appState.checkoutForm.firstName) {
-          appState.checkoutForm.firstName = userObj.username;
+        if (userObj.firstName || userObj.username) {
+          appState.checkoutForm.firstName = userObj.firstName || userObj.username || "";
         }
-        if (userObj.contact && /^[0-9+\s-]+$/.test(userObj.contact)) {
-          if (!appState.checkoutForm.phone) appState.checkoutForm.phone = userObj.contact;
-          if (!appState.phoneLookup) appState.phoneLookup = userObj.contact;
+        if (userObj.lastName) {
+          appState.checkoutForm.lastName = userObj.lastName;
         }
+        const ph = userObj.phone || (userObj.contact && /^[0-9+\s-]+$/.test(userObj.contact) ? userObj.contact : "");
+        if (ph) {
+          appState.checkoutForm.phone = ph;
+          if (!appState.phoneLookup) appState.phoneLookup = ph;
+        }
+        if (userObj.wilayaCode) appState.wilayaCode = userObj.wilayaCode;
+        if (userObj.baladiya) appState.checkoutForm.baladiya = userObj.baladiya;
       }
       syncAuthGatewayVisibility();
       syncHeaderUI();
@@ -2562,26 +2624,204 @@
       applyUserSession({ username: "Guest", contact: "", isGuest: true });
     }
 
+    const EDITORIAL_AVATARS = [
+      { id: "avatar-1", label: "Tailored", svg: '<svg viewBox="0 0 64 64" class="w-full h-full"><rect width="64" height="64" fill="#111111"/><circle cx="32" cy="21" r="9" fill="#F5F4F0"/><path d="M16 56c1-13 8-20 16-20s15 7 16 20H16z" fill="#F5F4F0"/><path d="M27 36l5 9 5-9" stroke="#111111" stroke-width="2" fill="none"/></svg>' },
+      { id: "avatar-2", label: "Portrait", svg: '<svg viewBox="0 0 64 64" class="w-full h-full"><rect width="64" height="64" fill="#F5F4F0"/><circle cx="32" cy="22" r="9" fill="#111111"/><path d="M18 54c1-11 6-18 14-18s13 7 14 18" fill="none" stroke="#111111" stroke-width="2.5"/><line x1="12" y1="12" x2="52" y2="12" stroke="#111111" stroke-width="1.5"/></svg>' },
+      { id: "avatar-3", label: "B/C Crest", svg: '<svg viewBox="0 0 64 64" class="w-full h-full"><rect width="64" height="64" fill="#111111"/><text x="15" y="40" fill="#FFFFFF" font-family="Georgia,serif" font-weight="bold" font-size="24">B</text><text x="34" y="40" fill="#FFFFFF" font-family="Georgia,serif" font-weight="bold" font-size="24">C</text><line x1="21" y1="48" x2="43" y2="16" stroke="#FFFFFF" stroke-width="2.5"/></svg>' },
+      { id: "avatar-4", label: "Trench", svg: '<svg viewBox="0 0 64 64" class="w-full h-full"><rect width="64" height="64" fill="#EAE7E0"/><circle cx="32" cy="18" r="7" fill="#111111"/><path d="M22 28h20l5 28H17l5-28z" fill="#111111"/><line x1="20" y1="41" x2="44" y2="41" stroke="#EAE7E0" stroke-width="2"/></svg>' },
+      { id: "avatar-5", label: "Knitwear", svg: '<svg viewBox="0 0 64 64" class="w-full h-full"><rect width="64" height="64" fill="#1C1C1C"/><circle cx="32" cy="19" r="7.5" fill="#EAE7E0"/><path d="M17 34c0-5 7-8 15-8s15 3 15 8l3 22H14l3-22z" fill="#EAE7E0"/><path d="M24 28v28M32 28v28M40 28v28" stroke="#1C1C1C" stroke-width="1.5"/></svg>' },
+      { id: "avatar-6", label: "Studio", svg: '<svg viewBox="0 0 64 64" class="w-full h-full"><rect width="64" height="64" fill="#FFFFFF"/><rect x="8" y="8" width="48" height="48" fill="none" stroke="#111111" stroke-width="2"/><text x="32" y="38" text-anchor="middle" fill="#111111" font-family="Inter,sans-serif" font-weight="800" font-size="16" letter-spacing="2">BC</text></svg>' }
+    ];
+
+    function getAvatarSvg(avatarId) {
+      const found = EDITORIAL_AVATARS.find((a) => a.id === avatarId) || EDITORIAL_AVATARS[2];
+      return found.svg;
+    }
+
+    function getSavedTheme() {
+      try { return window.localStorage.getItem("bc_theme") === "dark" ? "dark" : "light"; } catch { return "light"; }
+    }
+
+    function applyTheme(theme) {
+      const isDark = theme === "dark";
+      document.documentElement.classList.toggle("dark-mode", isDark);
+      try { window.localStorage.setItem("bc_theme", isDark ? "dark" : "light"); } catch {}
+      const logoSrc = isDark ? "./images/black-code-white.png" : "./images/black-code-header.png";
+      const navLogo = document.getElementById("navbar-brand-logo");
+      const footLogo = document.getElementById("footer-brand-logo");
+      if (navLogo) navLogo.src = logoSrc;
+      if (footLogo) footLogo.src = logoSrc;
+    }
+
+    function toggleDarkMode() {
+      const next = getSavedTheme() === "dark" ? "light" : "dark";
+      applyTheme(next);
+      const modal = document.getElementById("modal-overlay");
+      if (modal && !modal.classList.contains("hidden") && document.getElementById("profile-details-form")) {
+        openProfileModal();
+      }
+    }
+
+    function persistCurrentUserUpdate(mutator) {
+      if (!appState.authSession || appState.authSession.isGuest) return;
+      const updated = { ...appState.authSession };
+      mutator(updated);
+      appState.authSession = updated;
+      safeWrite(KEYS.USER, updated);
+      const users = Array.isArray(appState.savedUsers) ? [...appState.savedUsers] : [];
+      const idx = users.findIndex((x) => x.id === updated.id || String(x.contact || "").toLowerCase() === String(updated.contact || "").toLowerCase());
+      if (idx !== -1) users[idx] = updated;
+      else users.push(updated);
+      appState.savedUsers = users;
+      safeWrite(KEYS.USERS, users);
+      syncHeaderUI();
+    }
+
+    function selectProfileAvatar(avatarId) {
+      if (!appState.authSession || appState.authSession.isGuest) {
+        showToast(appState.lang === "ar" ? "يرجى تسجيل الدخول أولاً" : "Connectez-vous pour choisir un avatar", true);
+        return;
+      }
+      persistCurrentUserUpdate((u) => { u.avatarId = avatarId; });
+      openProfileModal();
+    }
+
+    function saveProfileDetails() {
+      const isAr = appState.lang === "ar";
+      const firstName = (document.getElementById("prof-first-name")?.value || "").trim();
+      const lastName = (document.getElementById("prof-last-name")?.value || "").trim();
+      const phone = (document.getElementById("prof-phone")?.value || "").trim();
+      const wilayaCode = document.getElementById("prof-wilaya")?.value || appState.wilayaCode;
+      const baladiya = (document.getElementById("prof-baladiya")?.value || "").trim();
+
+      appState.checkoutForm.firstName = firstName;
+      appState.checkoutForm.lastName = lastName;
+      appState.checkoutForm.phone = phone;
+      appState.checkoutForm.baladiya = baladiya;
+      appState.wilayaCode = wilayaCode;
+      if (phone) appState.phoneLookup = phone;
+
+      if (appState.authSession && !appState.authSession.isGuest) {
+        persistCurrentUserUpdate((u) => {
+          u.firstName = firstName;
+          u.lastName = lastName;
+          u.phone = phone;
+          u.wilayaCode = wilayaCode;
+          u.baladiya = baladiya;
+          if (firstName) u.username = firstName + (lastName ? " " + lastName : "");
+        });
+      }
+      showToast(isAr ? "تم حفظ الملف الشخصي بنجاح" : "Profil et adresse enregistrés !");
+      openProfileModal();
+    }
+
+    function saveProfilePassword() {
+      const isAr = appState.lang === "ar";
+      if (!appState.authSession || appState.authSession.isGuest) return;
+      const cur = document.getElementById("prof-cur-pass")?.value || "";
+      const next = document.getElementById("prof-new-pass")?.value || "";
+      const conf = document.getElementById("prof-conf-pass")?.value || "";
+      if (cur !== (appState.authSession.password || "")) {
+        showToast(isAr ? "كلمة المرور الحالية غير صحيحة" : "Mot de passe actuel incorrect", true);
+        return;
+      }
+      if (next.length < 4) {
+        showToast(isAr ? "كلمة المرور الجديدة قصيرة جداً" : "Nouveau mot de passe min. 4 caractères", true);
+        return;
+      }
+      if (next !== conf) {
+        showToast(isAr ? "كلمات المرور غير متطابقة" : "Les mots de passe ne correspondent pas", true);
+        return;
+      }
+      persistCurrentUserUpdate((u) => { u.password = next; });
+      showToast(isAr ? "تم تغيير كلمة المرور بنجاح" : "Mot de passe mis à jour !");
+      openProfileModal();
+    }
+
     function openProfileModal() {
       const u = appState.authSession || { username: "Guest", isGuest: true };
       const isAr = appState.lang === "ar";
+      const isDark = getSavedTheme() === "dark";
+      const curAvatarId = u.avatarId || "avatar-3";
+      const curFirst = u.firstName || (u.isGuest ? "" : u.username) || appState.checkoutForm.firstName || "";
+      const curLast = u.lastName || appState.checkoutForm.lastName || "";
+      const curPhone = u.phone || u.contact || appState.checkoutForm.phone || "";
+      const curWilaya = u.wilayaCode || appState.wilayaCode || "16";
+      const curBaladiya = u.baladiya || appState.checkoutForm.baladiya || "";
+
       openModal(`
-        <div class="space-y-4">
+        <div class="space-y-4 max-h-[82vh] overflow-y-auto pr-1">
           <div class="flex items-center justify-between border-b border-[#E5E5E5] pb-3">
             <h3 class="text-xs sm:text-sm font-bold uppercase tracking-widest">${isAr ? "الحساب والملف الشخصي" : "ACCOUNT & PROFILE"}</h3>
             <button type="button" data-action="close-modal" aria-label="Close" class="w-8 h-8 border border-[#E5E5E5] flex items-center justify-center text-sm hover:border-[#111111] transition">✕</button>
           </div>
 
-          <div class="p-4 bg-[#FAFAFA] border border-[#E5E5E5] space-y-1.5 text-xs">
-            <div class="font-bold text-sm text-[#111111]">${escapeHtml(u.isGuest ? (isAr ? "زائر (ضيف)" : "Guest Session") : u.username)}</div>
-            ${u.contact ? `<div class="text-[#6B7280]">${escapeHtml(u.contact)}</div>` : `<div class="text-[#6B7280]">${isAr ? "تصفح بدون حساب" : "Browsing without an account"}</div>`}
+          <div class="p-3.5 bg-[#FAFAFA] border border-[#E5E5E5] flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-full overflow-hidden border border-[#111111] shrink-0">${getAvatarSvg(curAvatarId)}</div>
+              <div class="min-w-0">
+                <div class="font-bold text-sm text-[#111111] truncate">${escapeHtml(u.isGuest ? (isAr ? "زائر (ضيف)" : "Guest Session") : u.username)}</div>
+                <div class="text-[11px] text-[#6B7280] truncate">${escapeHtml(u.contact || (isAr ? "تصفح بدون حساب" : "Browsing without an account"))}</div>
+              </div>
+            </div>
+            <button type="button" data-action="toggle-dark-mode" class="px-3 py-2 border border-[#111111] text-[10px] font-bold uppercase tracking-wider shrink-0 ${isDark ? "bg-[#111111] text-white" : "bg-white text-[#111111]"}">
+              ${isDark ? (isAr ? "☀ نهاري" : "☀ Light") : (isAr ? "☾ الوضع الليلي" : "☾ Dark Mode")}
+            </button>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button type="button" data-action="modal-go-orders" class="py-3 bg-[#111111] text-white text-xs font-bold uppercase tracking-wider">
+          <div class="space-y-2">
+            <div class="text-[10px] font-bold uppercase tracking-widest text-[#6B7280]">${isAr ? "اختر صورة رمزية" : "AVATARS ÉDITORIAUX"}</div>
+            <div class="grid grid-cols-6 gap-2">
+              ${EDITORIAL_AVATARS.map((av) => `
+                <button type="button" data-select-avatar="${av.id}" title="${av.label}" class="aspect-square rounded-full overflow-hidden border-2 transition ${curAvatarId === av.id ? "border-[#111111] scale-105" : "border-transparent opacity-70 hover:opacity-100"}">
+                  ${av.svg}
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <form id="profile-details-form" class="space-y-2.5 border-t border-[#E5E5E5] pt-3">
+            <div class="text-[10px] font-bold uppercase tracking-widest text-[#6B7280]">${isAr ? "المعلومات الشخصية والتوصيل" : "INFOS PERSONNELLES & LIVRAISON"}</div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="prof-first-name" type="text" value="${escapeHtml(curFirst)}" placeholder="${t("firstName")}" class="bg-white border border-[#E5E5E5] px-3 py-2 text-xs focus:outline-none" />
+              <input id="prof-last-name" type="text" value="${escapeHtml(curLast)}" placeholder="${t("lastName")}" class="bg-white border border-[#E5E5E5] px-3 py-2 text-xs focus:outline-none" />
+            </div>
+            <input id="prof-phone" type="tel" value="${escapeHtml(curPhone)}" placeholder="${t("phone")}" class="w-full bg-white border border-[#E5E5E5] px-3 py-2 text-xs focus:outline-none" />
+            <div class="grid grid-cols-2 gap-2">
+              <select id="prof-wilaya" class="bg-white border border-[#E5E5E5] px-2.5 py-2 text-xs focus:outline-none">
+                ${WILAYAS_58.map((w) => `<option value="${w.code}" ${w.code === curWilaya ? "selected" : ""}>${isAr ? w.ar : w.fr}</option>`).join("")}
+              </select>
+              <input id="prof-baladiya" type="text" value="${escapeHtml(curBaladiya)}" placeholder="${t("baladiya")}" class="bg-white border border-[#E5E5E5] px-3 py-2 text-xs focus:outline-none" />
+            </div>
+            <button type="submit" class="w-full py-2.5 bg-[#111111] text-white text-xs font-bold uppercase tracking-widest hover:opacity-90 transition">
+              ${isAr ? "حفظ الملف الشخصي" : "Save Profile"}
+            </button>
+          </form>
+
+          ${
+            !u.isGuest
+              ? `<details class="border-t border-[#E5E5E5] pt-3">
+                  <summary class="text-[11px] font-bold uppercase tracking-wider cursor-pointer list-none flex items-center justify-between">
+                    <span>${isAr ? "تغيير كلمة المرور" : "Change Password"}</span>
+                    <span>+</span>
+                  </summary>
+                  <form id="profile-password-form" class="space-y-2 mt-3">
+                    <input id="prof-cur-pass" type="password" required placeholder="${isAr ? "كلمة المرور الحالية" : "Current Password"}" class="w-full bg-white border border-[#E5E5E5] px-3 py-2 text-xs focus:outline-none" />
+                    <input id="prof-new-pass" type="password" required placeholder="${isAr ? "كلمة المرور الجديدة" : "New Password"}" class="w-full bg-white border border-[#E5E5E5] px-3 py-2 text-xs focus:outline-none" />
+                    <input id="prof-conf-pass" type="password" required placeholder="${isAr ? "تأكيد كلمة المرور" : "Confirm New Password"}" class="w-full bg-white border border-[#E5E5E5] px-3 py-2 text-xs focus:outline-none" />
+                    <button type="submit" class="w-full py-2 border border-[#111111] text-xs font-bold uppercase tracking-wider hover:bg-[#111111] hover:text-white transition">
+                      ${isAr ? "تحديث كلمة المرور" : "Update Password"}
+                    </button>
+                  </form>
+                </details>`
+              : ""
+          }
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-[#E5E5E5]">
+            <button type="button" data-action="modal-go-orders" class="py-2.5 bg-[#111111] text-white text-xs font-bold uppercase tracking-wider">
               ${t("myOrdersLink")}
             </button>
-            <button type="button" data-action="sign-out-gateway" class="py-3 border border-[#111111] text-xs font-bold uppercase tracking-wider hover:bg-[#F5F4F0]">
+            <button type="button" data-action="sign-out-gateway" class="py-2.5 border border-[#111111] text-xs font-bold uppercase tracking-wider hover:bg-[#F5F4F0]">
               ${u.isGuest ? (isAr ? "تسجيل الدخول / حساب" : "Sign In / Create Account") : (isAr ? "تبديل الحساب" : "Switch Account / Log Out")}
             </button>
           </div>
@@ -2698,9 +2938,15 @@
 
       const profLbl = document.getElementById("header-profile-label");
       const profDot = document.getElementById("header-profile-dot");
+      const profAv = document.getElementById("header-profile-avatar");
       const isSignedIn = Boolean(appState.authSession && !appState.authSession.isGuest);
       if (profLbl) {
-        profLbl.textContent = isSignedIn ? appState.authSession.username : (appState.lang === "ar" ? "ضيف" : "Guest");
+        profLbl.textContent = isSignedIn ? (appState.authSession.firstName || appState.authSession.username) : (appState.lang === "ar" ? "ضيف" : "Guest");
+      }
+      if (profAv) {
+        profAv.innerHTML = isSignedIn
+          ? getAvatarSvg(appState.authSession.avatarId || "avatar-3")
+          : '<svg class="w-4 h-4 stroke-[#111111]" fill="none" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>';
       }
       if (profDot) {
         profDot.style.backgroundColor = isSignedIn ? "#15803D" : "#111111";
@@ -3696,7 +3942,7 @@
           <footer class="border-t border-[#E5E5E5] pt-10 pb-8 mt-12 space-y-8 text-xs">
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
               <div class="space-y-2">
-                <img src="./images/black-code-header.png" alt="BLACK CODE" class="h-6 w-auto object-contain mb-2" />
+                <img id="footer-brand-logo" src="./images/black-code-header.png" alt="BLACK CODE" class="h-6 w-auto object-contain mb-2" />
                 <div class="font-bold uppercase tracking-widest">${t("callUs")}</div>
                 <a href="tel:${escapeHtml(String(appState.settings.contactPhone).replace(/\s+/g, ""))}" class="block text-[#6B7280] hover:text-[#111111]" dir="ltr">${escapeHtml(appState.settings.contactPhone)}</a>
                 <a href="https://wa.me/${escapeHtml(appState.settings.whatsappNumber)}" target="_blank" rel="noopener" class="block text-[#6B7280] hover:text-[#111111]">WhatsApp Support</a>
@@ -4111,7 +4357,14 @@
                               <div class="text-sm font-bold text-[#111111]">${t("finalPrice")}: ${formatDA(ord.totalPrice)}</div>
                             </div>
 
-                            <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                              ${
+                                !isDelivered && !isCancelled
+                                  ? `<button type="button" data-customer-service="${escapeHtml(ord.id)}" class="px-3.5 py-2.5 border border-[#111111] text-[#111111] text-[11px] font-bold uppercase tracking-wider hover:bg-[#F5F4F0] transition">
+                                      ${appState.lang === "ar" ? "خدمة الزبائن" : "Service Client"}
+                                    </button>`
+                                  : ""
+                              }
                               ${
                                 isDelivered
                                   ? `<span class="inline-block px-4 py-2.5 bg-[#111111] text-white text-xs font-bold uppercase tracking-wider">
@@ -4121,8 +4374,15 @@
                                   ? `<span class="inline-block px-4 py-2.5 bg-[#B91C1C]/10 text-[#B91C1C] text-xs font-bold uppercase">
                                       ${appState.lang === "ar" ? "ملغاة" : "Annulée"}
                                     </span>`
-                                  : `<button type="button" data-confirm-received="${escapeHtml(ord.id)}" class="w-full sm:w-auto px-5 py-2.5 bg-[#111111] text-white text-xs font-bold uppercase tracking-widest hover:opacity-85 transition">
-                                      ${t("iReceivedBtn")}
+                                  : `${
+                                      stepIdx >= 1
+                                        ? `<button type="button" data-confirm-received="${escapeHtml(ord.id)}" class="px-4 py-2.5 bg-[#111111] text-white text-[11px] font-bold uppercase tracking-wider hover:opacity-85 transition">
+                                            ${appState.lang === "ar" ? "استلمت طلبي" : "J'ai reçu ma commande"}
+                                          </button>`
+                                        : ""
+                                    }
+                                    <button type="button" data-cancel-order="${escapeHtml(ord.id)}" class="px-3.5 py-2.5 border border-[#B91C1C] text-[#B91C1C] text-[11px] font-bold uppercase tracking-wider hover:bg-[#B91C1C] hover:text-white transition">
+                                      ${appState.lang === "ar" ? "إلغاء الطلب" : "Annuler la commande"}
                                     </button>`
                               }
                             </div>
@@ -4137,13 +4397,127 @@
       `;
     }
 
+    function openCustomerServiceSheet(orderId) {
+      const ord = appState.orders.find((o) => o.id === orderId);
+      if (!ord) return;
+      const isAr = appState.lang === "ar";
+      let supportRaw = String(appState.settings.supportPhone || appState.settings.whatsappNumber || "213550123456").replace(/\D/g, "");
+      if (supportRaw.startsWith("0")) supportRaw = "213" + supportRaw.slice(1);
+      const itemsSummary = (ord.items || []).map((it) => `${it.titleFr} (${it.colorName}/${it.size}) x${it.qty}`).join(", ");
+      const msg = `Bonjour BLACK CODE Support,\nCommande: ${ord.id}\nStatut: ${ord.status}\nArticles: ${itemsSummary}\nTotal COD: ${formatDA(ord.totalPrice)}`;
+      const waUrl = `https://wa.me/${supportRaw}?text=${encodeURIComponent(msg)}`;
+
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-[#E5E5E5] pb-3">
+            <h3 class="text-xs sm:text-sm font-bold uppercase tracking-widest">${isAr ? "خدمة الزبائن" : "CUSTOMER SERVICE / SERVICE CLIENT"}</h3>
+            <button type="button" data-action="close-modal" class="w-8 h-8 border border-[#E5E5E5] flex items-center justify-center text-sm">✕</button>
+          </div>
+          <div class="p-3.5 bg-[#FAFAFA] border border-[#E5E5E5] space-y-1 text-xs">
+            <div class="font-bold">${escapeHtml(ord.id)} — ${escapeHtml(ord.status)}</div>
+            <div class="text-[#6B7280]">${escapeHtml(itemsSummary)}</div>
+          </div>
+          <a href="${waUrl}" target="_blank" rel="noopener" class="block w-full py-3 bg-[#111111] text-white text-center text-xs font-bold uppercase tracking-widest hover:opacity-90 transition">
+            💬 ${isAr ? "تواصل عبر واتساب مع الدعم" : "Contacter le support sur WhatsApp"}
+          </a>
+          <a href="tel:+${supportRaw}" class="block w-full py-2.5 border border-[#111111] text-center text-xs font-semibold uppercase tracking-wider">
+            📞 +${supportRaw}
+          </a>
+        </div>
+      `);
+    }
+
+    function confirmReceivedPrompt(orderId) {
+      const isAr = appState.lang === "ar";
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-[#E5E5E5] pb-3">
+            <h3 class="text-xs sm:text-sm font-bold uppercase tracking-widest">${isAr ? "تأكيد الاستلام" : "CONFIRMER LA RÉCEPTION"}</h3>
+            <button type="button" data-action="close-modal" class="w-8 h-8 border border-[#E5E5E5] flex items-center justify-center text-sm">✕</button>
+          </div>
+          <p class="text-xs text-[#6B7280]">${isAr ? "هل تؤكد أنك استلمت هذا الطرد؟" : "Confirmez-vous avoir bien reçu ce colis ?"}</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-action="close-modal" class="py-2.5 border border-[#E5E5E5] text-xs font-semibold uppercase">Annuler</button>
+            <button type="button" data-confirm-received-exec="${escapeHtml(orderId)}" class="py-2.5 bg-[#111111] text-white text-xs font-bold uppercase tracking-wider">${isAr ? "تأكيد" : "Confirmer"}</button>
+          </div>
+        </div>
+      `);
+    }
+
     function markOrderReceivedByBuyer(orderId) {
       const ord = appState.orders.find((o) => o.id === orderId);
       if (!ord) return;
       ord.buyerReceived = true;
-      ord.status = "Delivered";
+      ord.confirmedByCustomer = true;
+      ord.status = "Livrée";
+      ord.receivedAt = new Date().toISOString();
       safeWrite(KEYS.ORDERS, appState.orders);
-      showToast(appState.lang === "ar" ? "شكراً! تم تأكيد استلام الطلبية." : "Thank you! Order marked as received.");
+      closeModal();
+      showToast(appState.lang === "ar" ? "شكراً! تم تأكيد استلام الطلبية." : "Merci ! Commande marquée comme livrée.");
+      renderCurrentView();
+    }
+
+    function confirmCancelOrderPrompt(orderId) {
+      const isAr = appState.lang === "ar";
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-[#E5E5E5] pb-3">
+            <h3 class="text-xs sm:text-sm font-bold uppercase tracking-widest text-[#B91C1C]">${isAr ? "إلغاء الطلب" : "ANNULER LA COMMANDE"}</h3>
+            <button type="button" data-action="close-modal" class="w-8 h-8 border border-[#E5E5E5] flex items-center justify-center text-sm">✕</button>
+          </div>
+          <p class="text-xs text-[#6B7280]">${isAr ? "هل أنت متأكد من إلغاء هذه الطلبية؟ سيتم إرجاع القطع للمخزون." : "Voulez-vous vraiment annuler cette commande ? Le stock sera restauré."}</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-action="close-modal" class="py-2.5 border border-[#E5E5E5] text-xs font-semibold uppercase">Retour</button>
+            <button type="button" data-cancel-order-exec="${escapeHtml(orderId)}" class="py-2.5 bg-[#B91C1C] text-white text-xs font-bold uppercase tracking-wider">${isAr ? "تأكيد الإلغاء" : "Oui, Annuler"}</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function cancelOrderByCustomer(orderId) {
+      const ord = appState.orders.find((o) => o.id === orderId);
+      if (!ord) return;
+      const items = ord.items || [];
+      const rtdb = getFirebaseDb();
+      if (rtdb && items.length > 0) {
+        try {
+          await rtdb.ref("noir_studio/products").transaction((currentProducts) => {
+            if (!Array.isArray(currentProducts)) return currentProducts;
+            const nextProducts = JSON.parse(JSON.stringify(currentProducts));
+            for (const item of items) {
+              const prod = nextProducts.find((p) => p.id === item.productId);
+              if (!prod) continue;
+              const cur = getVariantStock(prod, item.colorName, item.size);
+              const nextStock = cur + Number(item.qty || 1);
+              if (!prod.variants) prod.variants = {};
+              prod.variants[`${item.colorName}|${item.size}`] = nextStock;
+              if (!prod.stockByColorAndSize) prod.stockByColorAndSize = {};
+              if (!prod.stockByColorAndSize[item.colorName]) prod.stockByColorAndSize[item.colorName] = { S: 0, M: 0, L: 0, XL: 0 };
+              prod.stockByColorAndSize[item.colorName][item.size] = nextStock;
+            }
+            return nextProducts;
+          });
+        } catch {}
+      } else {
+        for (const item of items) {
+          const prod = appState.products.find((p) => p.id === item.productId);
+          if (!prod) continue;
+          const cur = getVariantStock(prod, item.colorName, item.size);
+          const nextStock = cur + Number(item.qty || 1);
+          if (!prod.variants) prod.variants = {};
+          prod.variants[`${item.colorName}|${item.size}`] = nextStock;
+          if (!prod.stockByColorAndSize) prod.stockByColorAndSize = {};
+          if (!prod.stockByColorAndSize[item.colorName]) prod.stockByColorAndSize[item.colorName] = { S: 0, M: 0, L: 0, XL: 0 };
+          prod.stockByColorAndSize[item.colorName][item.size] = nextStock;
+        }
+        safeWrite(KEYS.PRODUCTS, appState.products);
+      }
+      ord.status = "Annulée";
+      ord.cancelledByCustomer = true;
+      ord.cancelledAt = new Date().toISOString();
+      safeWrite(KEYS.ORDERS, appState.orders);
+      closeModal();
+      showToast(appState.lang === "ar" ? "تم إلغاء الطلبية بنجاح." : "Commande annulée et stock restauré.");
       renderCurrentView();
     }
 
@@ -4349,10 +4723,35 @@
         return;
       }
 
-      // Buyer confirms order receipt on My Orders
+      // Customer Service, Confirm Received, & Cancel Order in MY ORDERS
+      const csBtn = e.target.closest("[data-customer-service]");
+      if (csBtn) {
+        openCustomerServiceSheet(csBtn.getAttribute("data-customer-service"));
+        return;
+      }
       const recvBtn = e.target.closest("[data-confirm-received]");
       if (recvBtn) {
-        markOrderReceivedByBuyer(recvBtn.getAttribute("data-confirm-received"));
+        confirmReceivedPrompt(recvBtn.getAttribute("data-confirm-received"));
+        return;
+      }
+      const recvExecBtn = e.target.closest("[data-confirm-received-exec]");
+      if (recvExecBtn) {
+        markOrderReceivedByBuyer(recvExecBtn.getAttribute("data-confirm-received-exec"));
+        return;
+      }
+      const cancelBtn = e.target.closest("[data-cancel-order]");
+      if (cancelBtn) {
+        confirmCancelOrderPrompt(cancelBtn.getAttribute("data-cancel-order"));
+        return;
+      }
+      const cancelExecBtn = e.target.closest("[data-cancel-order-exec]");
+      if (cancelExecBtn) {
+        cancelOrderByCustomer(cancelExecBtn.getAttribute("data-cancel-order-exec"));
+        return;
+      }
+      const avBtn = e.target.closest("[data-select-avatar]");
+      if (avBtn) {
+        selectProfileAvatar(avBtn.getAttribute("data-select-avatar"));
         return;
       }
 
@@ -4421,6 +4820,7 @@
           renderCurrentView();
         } else if (action === "open-size-guide") openSizeGuideModal();
         else if (action === "open-profile") openProfileModal();
+        else if (action === "toggle-dark-mode") toggleDarkMode();
         else if (action === "guest-continue") continueAsGuest();
         else if (action === "sign-out-gateway") signOutToGateway();
         else if (action === "download-app") {
@@ -4528,10 +4928,17 @@
       } else if (e.target.id === "gateway-auth-form") {
         e.preventDefault();
         handleGatewayAuthSubmit();
+      } else if (e.target.id === "profile-details-form") {
+        e.preventDefault();
+        saveProfileDetails();
+      } else if (e.target.id === "profile-password-form") {
+        e.preventDefault();
+        saveProfilePassword();
       }
     });
 
     window.addEventListener("DOMContentLoaded", () => {
+      applyTheme(getSavedTheme());
       syncAuthGatewayVisibility();
       syncHeaderUI();
       renderCurrentView();
